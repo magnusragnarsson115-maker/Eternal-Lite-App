@@ -10,6 +10,8 @@ import { loadSession } from './auth/sessions.js';
 import { isStaff } from './auth/users.js';
 import { patientOrgIds, staffOrgId } from './services/orgs.js';
 import { enterScope, type RequestScope } from './tenancy.js';
+import { partnerFromHeader, type PartnerAuth } from './services/partnerApi.js';
+
 import { config } from './config.js';
 import { frameSources } from './services/tele.js';
 import { FhirConflictError, FhirNotFoundError, FhirValidationError } from './fhir/repository.js';
@@ -22,6 +24,8 @@ import { everydayRoutes } from './routes/everyday.js';
 import { workspaceRoutes } from './routes/workspace.js';
 import { partnerRoutes } from './routes/partners.js';
 import { profileRoutes } from './routes/profiles.js';
+import { programRoutes } from './routes/programs.js';
+import { partnerApiRoutes } from './routes/partnerApi.js';
 import { familyRoutes } from './routes/family.js';
 import { healthRoutes } from './routes/health.js';
 import { fhirRoutes } from './routes/fhir.js';
@@ -35,6 +39,13 @@ import { meRoutes } from './routes/me.js';
 import { patientRoutes } from './routes/patient.js';
 import { publicRoutes } from './routes/public.js';
 import { staffRoutes } from './routes/staff.js';
+
+declare module 'fastify' {
+  interface FastifyRequest {
+    /** Klient API partnera (token etp_…) — tylko na trasach /fhir/. */
+    partner?: PartnerAuth;
+  }
+}
 
 const here = path.dirname(fileURLToPath(import.meta.url));
 
@@ -104,6 +115,11 @@ export async function buildApp(opts: { logger?: boolean } = {}): Promise<Fastify
   await app.register(cookie);
   await app.register(multipart, { limits: { fileSize: 15 * 1024 * 1024, files: 1, fields: 10 } });
 
+  // formularz tylko dla punktu tokenu OAuth 2.0 (RFC 6749 wymaga application/x-www-form-urlencoded)
+  app.addContentTypeParser('application/x-www-form-urlencoded', { parseAs: 'string', bodyLimit: 8 * 1024 }, (_req, raw, done) => {
+    done(null, Object.fromEntries(new URLSearchParams(String(raw))));
+  });
+
   for (const type of ['application/json', 'application/fhir+json']) {
     app.removeContentTypeParser(type);
     app.addContentTypeParser(type, { parseAs: 'string' }, (req, raw, done) => {
@@ -134,6 +150,14 @@ export async function buildApp(opts: { logger?: boolean } = {}): Promise<Fastify
     const u = req.auth?.user;
     const resolve = async (): Promise<RequestScope> => {
       if (u && isStaff(u)) return { orgId: staffOrgId(u) };
+      // klient API partnera (OAuth 2.0 client credentials) — wyłącznie fasada FHIR, zakres jednej placówki
+      if (!u && req.url.startsWith('/fhir/')) {
+        const partner = partnerFromHeader(req.headers.authorization);
+        if (partner) {
+          req.partner = partner;
+          return { orgId: partner.client.orgId };
+        }
+      }
       if (u?.fhir_ref?.startsWith('Patient/')) {
         // profil wybrany przez opiekuna — tylko przy aktywnym powiązaniu (auth/proxy.ts)
         const profile = requestedProfile(req);
@@ -186,6 +210,8 @@ export async function buildApp(opts: { logger?: boolean } = {}): Promise<Fastify
   await app.register(workspaceRoutes);
   await app.register(partnerRoutes);
   await app.register(profileRoutes);
+  await app.register(programRoutes);
+  await app.register(partnerApiRoutes);
   await app.register(staffRoutes);
   await app.register(adminRoutes);
   await app.register(fhirRoutes);

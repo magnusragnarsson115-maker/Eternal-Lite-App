@@ -22,6 +22,8 @@ export interface LabFact {
   unit?: string;
   range?: string;
   labFlag?: string;
+  /** Laboratorium z dokumentu (Observation.performer). */
+  laboratory?: string;
   status: Observation['status'];
   trust?: string;
   version?: string;
@@ -33,9 +35,12 @@ export async function patientLabFacts(patientRef: string): Promise<LabFact[]> {
   const own = await fhirSystem().search<Observation>('Observation', { subject: patientRef, _tag: `${ORG_TAG_SYSTEM}|${vaultOrgId(patientRef)}`, _count: '2000' });
   // wyniki placówki tylko udostępnione pacjentowi (jak w zakładce Wyniki)
   const clinic: Observation[] = [];
+  const reportLab = new Map<string, string | undefined>();
   if ((await patientCanViewRecords(patientRef)).allowed) {
     const reports = await fhir().search<DiagnosticReport>('DiagnosticReport', { subject: patientRef, _tag: `${ETERNAL.visibility}|patient-visible`, _count: '500' });
-    const ids = reports.filter((r) => !orgIdsOf(r).includes(vaultOrgId(patientRef))).flatMap((r) => (r.result ?? []).map((x) => idFromRef(x.reference)));
+    const clinicReports = reports.filter((r) => !orgIdsOf(r).includes(vaultOrgId(patientRef)));
+    for (const r of clinicReports) for (const x of r.result ?? []) reportLab.set(idFromRef(x.reference), labName(r.performer));
+    const ids = clinicReports.flatMap((r) => (r.result ?? []).map((x) => idFromRef(x.reference)));
     if (ids.length) clinic.push(...(await fhir().search<Observation>('Observation', { _id: ids.join(','), _count: '2000' })));
   }
   return [...own.map((o) => ({ o, source: 'patient' as const })), ...clinic.map((o) => ({ o, source: 'clinic' as const }))]
@@ -52,6 +57,7 @@ export async function patientLabFacts(patientRef: string): Promise<LabFact[]> {
       unit: o.valueQuantity?.unit,
       range: labRange(o),
       labFlag: o.interpretation?.[0]?.coding?.[0]?.code,
+      laboratory: source === 'clinic' ? reportLab.get(o.id ?? '') : labName(o.performer),
       status: o.status,
       trust: o.meta?.tag?.find((t) => t.system === ETERNAL.trust)?.code ?? (source === 'clinic' ? TRUST.clinic.code : undefined),
       version: o.meta?.versionId,
@@ -59,6 +65,11 @@ export async function patientLabFacts(patientRef: string): Promise<LabFact[]> {
       source,
     }))
     .sort((a, b) => b.date.localeCompare(a.date));
+}
+
+/** Nazwa laboratorium: wykonawca bez odnośnika (wpis z dokumentu) albo organizacja — nie lekarz, który wprowadził wynik. */
+export function labName(performers?: { reference?: string; display?: string }[]): string | undefined {
+  return performers?.find((p) => p.display && (!p.reference || p.reference.startsWith('Organization/')))?.display;
 }
 
 /** Zakres referencyjny przepisany z dokumentu laboratorium (tekst albo dolna/górna granica) — bez własnych norm. */

@@ -43,6 +43,7 @@ interface ProfilePreview {
     requiredDocuments: string[];
     noteTemplates: string[];
     specialties: string[];
+    programs?: string[];
   };
 }
 
@@ -60,7 +61,7 @@ function ProfileCard({ p, onApplied }: { p: ProfilePreview; onApplied: () => voi
   });
   const remove = useMutation({ mutationFn: () => del(`/api/admin/clinic-profiles/${p.id}`), onSuccess: onApplied });
   const c = p.changes;
-  const nothing = !c.modules.length && !c.services.length && !c.requiredDocuments.length && !c.noteTemplates.length && !c.specialties.length && !c.features.length;
+  const nothing = !c.modules.length && !c.services.length && !c.requiredDocuments.length && !c.noteTemplates.length && !c.specialties.length && !c.features.length && !c.programs?.length;
   return (
     <Card title={<h3 style={{ margin: 0 }}>{t(p.name)}</h3>} action={p.active ? <Badge kind="ok">{t('włączony')}</Badge> : undefined}>
       {dialog}
@@ -102,6 +103,7 @@ function ProfileCard({ p, onApplied }: { p: ProfilePreview; onApplied: () => voi
                 c.services.length ? t('usługi: {n}', { n: c.services.length }) : '',
                 c.requiredDocuments.length ? t('wymagane dokumenty: {n}', { n: c.requiredDocuments.length }) : '',
                 c.noteTemplates.length ? t('szablony notatek: {n}', { n: c.noteTemplates.length }) : '',
+                c.programs?.length ? t('projekty programów badań (do zatwierdzenia przez lekarza): {p}', { p: c.programs.map((x) => t(x)).join(', ') }) : '',
               ]
                 .filter(Boolean)
                 .join(' · ')}

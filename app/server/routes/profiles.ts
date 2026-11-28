@@ -446,7 +446,11 @@ export async function profileRoutes(app: FastifyInstance): Promise<void> {
     const auth = requirePatient(req);
     const orgIds = await patientOrgIds(auth.patientRef);
     const clinics = orgIds.map((orgId) => ({ orgId, name: getClinicSettings(orgId).name, features: orgFeatures(orgId) }));
-    return { clinics, features: [...new Set(clinics.flatMap((c) => c.features))] };
+    // liczba aktywnych programów badań — menu „Moje programy” tylko, gdy pacjent jest w programie
+    const programs = orgIds.length
+      ? Number((getDb().prepare(`SELECT COUNT(*) AS n FROM program_enrollment WHERE patient_ref = ? AND status = 'aktywny' AND org_id IN (${orgIds.map(() => '?').join(',')})`).get(auth.patientRef, ...orgIds) as { n: number }).n)
+      : 0;
+    return { clinics, features: [...new Set(clinics.flatMap((c) => c.features))], programs };
   });
 
   app.get('/api/me/poz', async (req) => {

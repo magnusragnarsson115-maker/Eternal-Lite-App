@@ -115,6 +115,17 @@ przez `/dokument` z udziałem `ekspert-prawno-regulacyjny`; zweryfikuj aktualne 
 | Deklaracje POZ | rejestr i statusy w placówce; zgłoszenie do NFZ poza Eternal; powód odrzucenia widoczny dla pacjenta |
 | IPOM i bilans | plan układa lekarz; aplikacja liczy wykorzystanie wobec limitów placówki i podaje orientacyjne uprawnienie do bilansu (potwierdza IKP) — bez kwalifikacji klinicznej; przypomnienia poza aplikacją bez danych o zdrowiu |
 
+### Runda 6 — programy badań, biomarkery, API partnerów
+
+| Obszar | Realizacja |
+|---|---|
+| Programy monitorowania | plan administracyjny ustalony przez lekarza: lista badań i odstępy; szablony są projektami; zatwierdzenie lekarza (zawód, PWZ poza trybem pokazowym) dotyczy skrótu treści — zmiana listy cofa program do projektu; aplikacja liczy wyłącznie terminy z dat wyników i odbytych wizyt, nie ocenia wartości, nie dobiera badań, nie ustala leczenia ani dawek; stany terminów („po terminie”, „w ciągu 30 dni”) są administracyjne |
+| Przypomnienia programów | najwyżej co 14 dni, tylko przy terminie w ciągu 14 dni albo po terminie (do 90 dni); push i e-mail bez nazw badań i danych o zdrowiu; pacjent widzi daty tylko tych wyników, które może zobaczyć w aplikacji (zgoda na wyniki online) |
+| Biomarkery z wielu laboratoriów | nazwa laboratorium i zakres przepisane z dokumentu; bez przeliczania jednostek, bez porównań z normami i bez „wieku biologicznego” czy wskaźników ryzyka (reguła 11 MDR, AI Act) |
+| API dla partnerów | odczyt danych jednej placówki, bez sejfu pacjenta; klient tworzony z celem przetwarzania i potwierdzeniem podstawy prawnej (umowa powierzenia, RODO art. 28); najwęższe zakresy `system/<Typ>.read`; każdy odczyt w dzienniku („API: …”) i w „Kto oglądał moje dane”; webhooki bez danych o zdrowiu, podpisane, tylko HTTPS na adresy publiczne |
+| Karta dla nabywcy AI | zestawienie faktów z konfiguracji pod obszary Poradnika Nabywcy AI — nie jest oceną zgodności, deklaracją CE ani DPIA ([`NABYWCA_AI.md`](NABYWCA_AI.md)) |
+| Medplum na serwerze placówki | baza i Redis w sieci wewnętrznej, serwer Medplum bez portów przychodzących; losowe hasła w `.env`; domyślne hasło administratora Medplum zmieniane przy instalacji; kopia `pg_dump` razem z kopią Eternal |
+
 ## 2. RODO (2016/679) i ochrona danych
 
 | Wymóg | Realizacja w kodzie |

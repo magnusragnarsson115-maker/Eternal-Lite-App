@@ -15,6 +15,8 @@ import { runMedReminderSweep } from './services/medReminders.js';
 import { runAirAlertSweep } from './services/environment.js';
 import { runCustomReminderSweep, runMorningSweep, runPreventiveSweep } from './services/personalReminders.js';
 import { runIpomReminderSweep } from './services/poz.js';
+import { runProgramReminderSweep } from './services/programs.js';
+import { runWebhookDeliveries, startWebhookListener } from './services/partnerApi.js';
 import { runAestheticReminderSweep } from './services/aesthetic.js';
 import { runValidicSweep } from './integrations/validic.js';
 import { runDocplannerSweep } from './integrations/docplanner.js';
@@ -47,7 +49,9 @@ export function startJobs(log: (msg: string, err?: unknown) => void): () => void
         .then(fn)
         .catch((err) => log(`${name} failed`, err));
     }, ms);
+  const stopWebhooks = startWebhookListener();
   const timers = [
+    every(30_000, 'partner webhooks', () => runWebhookDeliveries()),
     every(10 * 60_000, 'grant expiry', expireGrants),
     every(15 * 60_000, 'missing documents sweep', runMissingDocsSweep),
     every(60 * 60_000, 'recording purge', purgeRecordings),
@@ -57,6 +61,7 @@ export function startJobs(log: (msg: string, err?: unknown) => void): () => void
     every(60_000, 'morning summary', runMorningSweep),
     every(60 * 60_000, 'preventive reminders', runPreventiveSweep),
     every(60 * 60_000, 'care plan reminders', runIpomReminderSweep),
+    every(60 * 60_000, 'program reminders', runProgramReminderSweep),
     every(60 * 60_000, 'aesthetic reminders', runAestheticReminderSweep),
     every(60 * 60_000, 'air quality alerts', runAirAlertSweep),
     every(6 * 60 * 60_000, 'validic sync', runValidicSweep),
@@ -72,5 +77,5 @@ export function startJobs(log: (msg: string, err?: unknown) => void): () => void
     }, 3_600_000),
   ];
   setTimeout(() => void runReminderSweep().catch((err) => log('reminder sweep failed', err)), 5_000);
-  return () => timers.forEach(clearInterval);
+  return () => (timers.forEach(clearInterval), stopWebhooks());
 }

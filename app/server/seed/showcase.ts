@@ -7,6 +7,8 @@ import { addFamilyHistory, addVaccination, setDirective } from '../services/heal
 import { reportIncident, updateIncident } from '../services/incidents.js';
 import { addJournalEntry } from '../services/journal.js';
 import { createRehabPlan, logRehab } from '../services/rehab.js';
+import { approveProgram, createProgram, enrollPatient } from '../services/programs.js';
+import { createReport, setShared } from '../services/records.js';
 import { submitSurvey } from '../services/surveys.js';
 import { getSetting, setSetting } from '../settings.js';
 import { runInScope } from '../tenancy.js';
@@ -124,4 +126,57 @@ export async function seedShowcaseDemo(log: (m: string) => void = console.log): 
 
   setSetting('demo-showcase', true);
   log('Dane pokazowe modułów utworzone (rozpoznanie, plan ćwiczeń, dzienniki, historia zdrowia, ankieta, zaproszenie, incydenty — fikcyjne).');
+}
+
+/**
+ * Programy monitorowania (D14) w trybie pokazowym, jednorazowo: program „Profilaktyka dorosłych” zatwierdzony przez
+ * lekarkę pokazową, projekt „Monitorowanie metaboliczne” do zatwierdzenia, wyniki Anny z drugiego (fikcyjnego)
+ * laboratorium — żeby karta „Biomarkery” i terminy programu pokazywały wyniki z kilku laboratoriów.
+ */
+export async function seedProgramsDemo(log: (m: string) => void = console.log): Promise<void> {
+  if (!config.demoMode || getSetting<boolean>('demo-programs')) return;
+  const doctor = findUserByEmail('anna.nowicka@eternal.local');
+  const patient = findUserByEmail('pacjent@eternal.local');
+  if (!doctor?.org_id || !patient?.fhir_ref) return;
+  const orgId = doctor.org_id;
+  const patientId = patient.fhir_ref.split('/')[1];
+  const tz = config.clinic.timezone;
+  const today = localDate(new Date(), tz);
+  const docActor: AuditActor = { userId: doctor.id, actorRef: doctor.fhir_ref ?? undefined, display: doctor.display_name, roles: doctor.roles };
+  const LAB = 'Laboratorium Medyczne Warta (fikcyjne)';
+  await runInScope({ orgId }, async () => {
+    const at = (days: number) => `${addDays(today, -days)}T07:15:00Z`;
+    const control = await createReport(docActor, {
+      patientId,
+      title: 'Badania kontrolne (wynik z innego laboratorium)',
+      category: 'LAB',
+      effective: at(150),
+      laboratory: LAB,
+      observations: [
+        { loinc: '3016-3', name: 'TSH', value: '1.94', unit: 'uIU/mL', refLow: 0.27, refHigh: 4.2 },
+        { loinc: '2345-7', name: 'Glukoza na czczo', value: '91', unit: 'mg/dL', refLow: 70, refHigh: 99 },
+        { loinc: '2160-0', name: 'Kreatynina', value: '0.81', unit: 'mg/dL', refLow: 0.5, refHigh: 0.9 },
+        { loinc: '1742-6', name: 'ALT', value: '19', unit: 'U/L', refHigh: 33 },
+      ],
+    });
+    await setShared(docActor, control.ref, true);
+    const lipids = await createReport(docActor, {
+      patientId,
+      title: 'Profil lipidowy (wynik z innego laboratorium)',
+      category: 'LAB',
+      effective: at(210),
+      laboratory: LAB,
+      observations: [
+        { loinc: '2093-3', name: 'Cholesterol całkowity', value: '5.4', unit: 'mmol/L', refText: '< 5.0' },
+        { loinc: '13457-7', name: 'Cholesterol LDL', value: '3.3', unit: 'mmol/L', refText: '< 3.0' },
+      ],
+    });
+    await setShared(docActor, lipids.ref, true);
+  });
+  const prevention = createProgram(docActor, doctor, orgId, { templateId: 'profilaktyka-roczna' });
+  await approveProgram(docActor, doctor, orgId, prevention.id);
+  createProgram(docActor, doctor, orgId, { templateId: 'metabolika' });
+  await enrollPatient(docActor, doctor, orgId, { patientId, programId: prevention.id, startOn: addDays(today, -60), note: 'Program pokazowy (dane fikcyjne).' });
+  setSetting('demo-programs', true);
+  log('Programy monitorowania pokazowe utworzone (program zatwierdzony, projekt, wyniki z drugiego laboratorium — fikcyjne).');
 }

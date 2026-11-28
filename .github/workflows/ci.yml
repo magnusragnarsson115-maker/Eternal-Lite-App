@@ -63,6 +63,15 @@ jobs:
         working-directory: app
         run: npm run package:server
 
+      - name: Nakładka Medplum (walidacja docker compose i skryptu konfiguracji)
+        working-directory: app
+        run: |
+          cp .env.example .env
+          MEDPLUM_DB_PASSWORD=ci MEDPLUM_REDIS_PASSWORD=ci docker compose -f docker-compose.yml -f docker-compose.medplum.yml config --quiet
+          rm .env
+          node --check deploy/medplum-setup.mjs
+          bash -n deploy/eternal.sh
+
       - name: Obraz z app/Dockerfile (Debian + Chromium)
         run: docker build -t eternal:ci app
 

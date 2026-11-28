@@ -29,8 +29,8 @@ interface Recorded {
   b64?: string;
 }
 
-const PATIENT_ROUTES = ['/', '/wizyty', '/rezerwacja', '/wyniki', '/dokumenty', '/os-czasu', '/raport', '/pomiary', '/leki', '/wiadomosci', '/kalendarz', '/dzienniki', '/historia-zdrowia', '/plan', '/dla-lekarza', '/rodzina', '/ankiety', '/udostepnianie', '/karty', '/bezpieczenstwo', '/pomoc', '/prywatnosc', '/profil', '/powiadomienia', '/nfz', '/wiecej', '/jak-dziala-ai', '/moje-zdrowie', '/wywiad', '/eternal-id', '/przypomnienia', '/profilaktyka', '/apteki', '/powietrze', '/moja-poz', '/moje-zabiegi'];
-const STAFF_ROUTES = ['/panel', '/panel/poz', '/panel/zabiegi', '/panel/pulpit', '/panel/kalendarz', '/panel/skrzynka', '/panel/pacjenci', '/panel/wiadomosci', '/panel/grafik', '/panel/udostepnienia', '/panel/mierniki', '/panel/wysylka', '/panel/powiadomienia', '/panel/admin', '/panel/organizacja', '/panel/konto'];
+const PATIENT_ROUTES = ['/', '/wizyty', '/rezerwacja', '/wyniki', '/dokumenty', '/os-czasu', '/raport', '/pomiary', '/leki', '/wiadomosci', '/kalendarz', '/dzienniki', '/historia-zdrowia', '/plan', '/dla-lekarza', '/rodzina', '/ankiety', '/udostepnianie', '/karty', '/bezpieczenstwo', '/pomoc', '/prywatnosc', '/profil', '/powiadomienia', '/nfz', '/wiecej', '/jak-dziala-ai', '/moje-zdrowie', '/wywiad', '/eternal-id', '/przypomnienia', '/profilaktyka', '/apteki', '/powietrze', '/moja-poz', '/moje-zabiegi', '/moje-programy'];
+const STAFF_ROUTES = ['/panel', '/panel/poz', '/panel/programy', '/panel/programy?tab=programs', '/panel/zabiegi', '/panel/pulpit', '/panel/kalendarz', '/panel/skrzynka', '/panel/pacjenci', '/panel/wiadomosci', '/panel/grafik', '/panel/udostepnienia', '/panel/mierniki', '/panel/wysylka', '/panel/powiadomienia', '/panel/admin', '/panel/organizacja', '/panel/konto'];
 const NEVER = [/\/wyloguj/, /\/logowanie/, /\/mfa/, /\/teleporada$/, /\/nagranie\//];
 
 const PERSONAS: { id: string; email: string; staff: boolean }[] = [
@@ -258,6 +258,10 @@ async function profileStaffExtras(page: Page, patientIds: string[]): Promise<voi
   const [prof] = (await pageGet(page, ['/api/staff/clinic-profile'])) as [{ features?: string[] } | null];
   const f = prof?.features ?? [];
   const urls: string[] = ['/api/staff/profile-tasks'];
+  // programy monitorowania (D14), biomarkery, API partnerów (D15) i karta nabywcy AI
+  urls.push('/api/staff/programs/meta', '/api/staff/programs', '/api/staff/program-worklist', '/api/staff/program-worklist?state=po-terminie', '/api/staff/program-worklist?state=wkrotce');
+  urls.push('/api/admin/api-clients', '/api/admin/ai-buyer-card', '/api/modules');
+  for (const id of patientIds) urls.push(`/api/staff/patients/${id}/programs`, `/api/staff/patients/${id}/facts`);
   if (f.includes('poz')) {
     urls.push('/api/staff/poz/meta', '/api/staff/poz/bzod', '/api/staff/poz/ipom', '/api/staff/poz/ipom?overdue=1', '/api/staff/poz/ipom?mine=1', '/api/staff/poz/declarations');
     for (const st of ['zlozona', 'przyjeta', 'odrzucona']) urls.push(`/api/staff/poz/declarations?status=${st}`);
@@ -282,7 +286,7 @@ async function round5PatientExtras(page: Page): Promise<void> {
   const [snap, ivs] = (await pageGet(page, ['/api/me/health-snapshot', '/api/me/interviews'])) as [Snap, Record<string, unknown> | null];
   const urls = resultKeys(snap).map((k) => `/api/me/health-snapshot/result?key=${encodeURIComponent(k)}`);
   urls.push('/api/me/corrections', ...TIMELINE_CATS.map((c) => `/api/me/health-timeline?categories=${c}`));
-  urls.push('/api/me/clinics', '/api/me/poz', '/api/me/aesthetic');
+  urls.push('/api/me/clinics', '/api/me/poz', '/api/me/aesthetic', '/api/me/programs');
   for (const [k, v] of Object.entries(ivs ?? {})) {
     if (k === 'available' || !Array.isArray(v)) continue;
     for (const x of v as { id?: string }[]) if (x?.id) urls.push(`/api/me/interviews/${x.id}`);

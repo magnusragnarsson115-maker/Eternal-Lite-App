@@ -115,6 +115,29 @@ export function moduleGroups(ids: PreviewIds): ModuleGroup[] {
           ],
         },
         {
+          code: 'D14',
+          name: { pl: 'Programy monitorowania badań', en: 'Test monitoring programmes' },
+          what: {
+            pl: 'Cykliczne badania i wizyty kontrolne zatwierdzone przez lekarza (PWZ); terminy z dat wyników z dowolnego laboratorium, lista zaległości dla rejestracji, „Moje programy” u pacjenta. Bez oceny wyników.',
+            en: 'Regular tests and follow-up visits approved by a doctor (licence number); due dates from result dates from any laboratory, overdue list for reception, “My programmes” for the patient. No assessment of results.',
+          },
+          open: [
+            { label: L.panel, persona: 'reception', route: '/panel/programy' },
+            { label: { pl: 'Programy placówki', en: 'Clinic programmes' }, persona: 'doctor', route: '/panel/programy?tab=programs' },
+            { label: { pl: 'W karcie', en: 'On the card' }, persona: 'doctor', route: `${card}?tab=programy` },
+            { label: L.patient, persona: 'patient', route: '/moje-programy' },
+          ],
+        },
+        {
+          code: 'BIO',
+          name: { pl: 'Biomarkery z wielu laboratoriów', en: 'Biomarkers from several laboratories' },
+          what: {
+            pl: 'Każdy wynik z nazwą laboratorium i zakresem z jego dokumentu, filtr laboratorium, oznaczenie „różne laboratoria”.',
+            en: 'Every result with the laboratory name and the range from its document, laboratory filter, “different laboratories” label.',
+          },
+          open: one('doctor', `${card}?tab=biomarkery`),
+        },
+        {
           code: 'D12',
           name: { pl: 'Mierniki pilotażu i jakości', en: 'Pilot and quality metrics' },
           what: { pl: 'Czas dokumentacji, kompletność materiałów, poprawki notatek i raport miesięczny.', en: 'Documentation time, materials completeness, note corrections and a monthly report.' },
@@ -291,7 +314,10 @@ export function moduleGroups(ids: PreviewIds): ModuleGroup[] {
         {
           code: 'PROF',
           name: { pl: 'Wybór profilu placówki', en: 'Choosing the clinic profile' },
-          what: { pl: 'POZ, estetyka, AOS, rehabilitacja, zdrowie psychiczne, stomatologia, medycyna pracy — z listą braków.', en: 'Primary care, aesthetics, specialist clinic, rehab, mental health, dentistry, occupational medicine — with gaps listed.' },
+          what: {
+            pl: 'POZ, estetyka, AOS, rehabilitacja, zdrowie psychiczne, stomatologia, medycyna pracy, endokrynologia, longevity, medycyna sportowa — z listą braków.',
+            en: 'Primary care, aesthetics, specialist clinic, rehab, mental health, dentistry, occupational medicine, endocrinology, longevity, sports medicine — with gaps listed.',
+          },
           open: one('admin', '/panel/admin?tab=profiles'),
         },
       ],
@@ -316,6 +342,24 @@ export function moduleGroups(ids: PreviewIds): ModuleGroup[] {
           name: { pl: 'Integracje przez API', en: 'Integrations by API' },
           what: { pl: 'Partnerzy po stronie serwera: odczyt dokumentów, mowa na tekst, urządzenia, ZnanyLekarz, wywiad objawowy.', en: 'Server-side partners: document reading, speech-to-text, devices, ZnanyLekarz, symptom interview.' },
           open: one('admin', '/panel/admin?tab=integrations'),
+        },
+        {
+          code: 'D15',
+          name: { pl: 'API dla partnerów (FHIR R4, webhooki)', en: 'Partner API (FHIR R4, webhooks)' },
+          what: {
+            pl: 'Klienci OAuth 2.0 z zakresami tylko do odczytu, dane jednej placówki z dziennikiem „API: …”, podsumowanie pacjenta, webhooki podpisane HMAC bez danych o zdrowiu.',
+            en: 'OAuth 2.0 clients with read-only scopes, one clinic’s data with an “API: …” audit entry, patient summary, HMAC-signed webhooks without health data.',
+          },
+          open: one('admin', '/panel/admin?tab=api'),
+        },
+        {
+          code: 'AIB',
+          name: { pl: 'Karta dla nabywcy AI', en: 'AI buyer card' },
+          what: {
+            pl: 'Odpowiedzi na obszary Poradnika Nabywcy AI w ochronie zdrowia (26.11.2026) z danych tej instancji: dostawcy i regiony, wersje modeli, nadzór człowieka.',
+            en: 'Answers to the areas of the AI Buyer’s Guide for Healthcare (26.11.2026) from this instance’s data: providers and regions, model versions, human oversight.',
+          },
+          open: one('admin', '/panel/admin?tab=ai'),
         },
         {
           code: 'LOG',

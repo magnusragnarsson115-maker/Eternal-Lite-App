@@ -147,6 +147,7 @@ export interface FactPoint {
   unit?: string;
   range?: string;
   labFlag?: string;
+  laboratory?: string;
   source: { kind: 'clinic' | 'patient-document' | 'intake'; ref: string; label: string; binaryId?: string; intakeId?: string; line?: number; text?: string };
   trust: string;
   observationRef?: string;

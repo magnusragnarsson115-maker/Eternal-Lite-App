@@ -5,7 +5,7 @@ import { getSetting, setSetting } from './settings.js';
 import { currentScope, defaultOrgId } from './tenancy.js';
 
 /**
- * Rejestr modułów aplikacji (plik 12.8 — Doctor D0–D12, Pacjent P1–P14, rdzeń R1–R10) i przełączniki
+ * Rejestr modułów aplikacji (plik 12.8 — Doctor D0–D12 (+ D14 programy, D15 API partnerów), Pacjent P1–P14, rdzeń R1–R10) i przełączniki
  * (R10 — składanie produktu dla kliniki; A18.7 — kontrolowana dystrybucja aktualizacji).
  *
  * - moduły Doctor włącza administrator kliniki (ustawienie per organizacja),
@@ -40,6 +40,8 @@ export const MODULES: ModuleDef[] = [
   { id: 'medical-snapshot', code: 'A5.2', area: 'doctor', stage: 'mvp', name: 'Medical Snapshot, oś czasu i „Co się zmieniło”', description: 'Skondensowany obraz dokumentacji z drążeniem do źródła każdej wartości (data, laboratorium, dokument, poprzednie wartości, kto potwierdził), oś czasu z filtrami i różnice od ostatniej wizyty — bez oceny.', switchable: true, scope: 'org' },
   { id: 'rehab-plan', code: 'A22.4', area: 'doctor', stage: 'mvp', name: 'Plan rehabilitacji z kontrolą wykonania', description: 'Lekarz lub fizjoterapeuta układa ćwiczenia z dniami tygodnia; pacjent odhacza wykonanie; obie strony widzą liczby sesji.', switchable: true, scope: 'org' },
   { id: 'video', code: 'D7', area: 'doctor', stage: 'mvp1', name: 'Wideo, rezerwacje, przypomnienia', description: 'Wizyta wideo w przeglądarce z poczekalnią, przypomnienia 24 h i 2 h, przypomnienia o lekach.', switchable: true, scope: 'org' },
+  { id: 'monitoring-programs', code: 'D14', area: 'doctor', stage: 'mvp', name: 'Programy monitorowania i biomarkery', description: 'Cykliczne badania i wizyty kontrolne ustalone i zatwierdzone przez lekarza (PWZ), terminy liczone z dat wyników z dowolnego laboratorium (LOINC), lista zaległości dla rejestracji, przypomnienia bez danych o zdrowiu. Aplikacja nie ocenia wyników.', switchable: true, scope: 'org' },
+  { id: 'partner-api', code: 'D15', area: 'doctor', stage: 'mvp', name: 'API dla partnerów (FHIR R4, webhooki)', description: 'Klienci API placówki (OAuth 2.0 client credentials), odczyt FHIR R4 w zakresie placówki z dziennikiem dostępu, podsumowanie pacjenta, webhooki podpisane HMAC bez danych w treści.', switchable: true, scope: 'org' },
   { id: 'metrics', code: 'D12', area: 'doctor', stage: 'pilot', name: 'Mierniki pilotażu i jakości', description: 'Czas dokumentacji, kompletność, poprawki notatek, ankieta lekarza, raport miesięczny.', switchable: true, scope: 'org' },
   { id: 'patient-sharing', code: 'P2', area: 'patient', stage: 'mvp', name: 'Udostępnianie na czas i „kto oglądał”', description: 'Komu udostępniam (zakres × odbiorca × czas), wycofanie jednym ruchem, dziennik dostępu.', switchable: true, scope: 'global' },
   { id: 'patient-intake', code: 'P3', area: 'patient', stage: 'mvp', name: 'Dokumenty i wyniki w aplikacji', description: 'Skan albo PDF, odczyt z potwierdzeniem, oś czasu z wersjami.', switchable: true, scope: 'global' },

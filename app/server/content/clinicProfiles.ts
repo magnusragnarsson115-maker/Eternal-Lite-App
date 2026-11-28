@@ -39,7 +39,7 @@ export interface ProfileService {
 }
 
 export interface ClinicProfile {
-  id: 'poz' | 'estetyka' | 'aos' | 'rehabilitacja' | 'zdrowie-psychiczne' | 'stomatologia' | 'medycyna-pracy';
+  id: 'poz' | 'estetyka' | 'aos' | 'rehabilitacja' | 'zdrowie-psychiczne' | 'stomatologia' | 'medycyna-pracy' | 'endokrynologia' | 'longevity' | 'sport';
   version: string;
   name: string;
   forWhom: string;
@@ -58,6 +58,8 @@ export interface ClinicProfile {
   gaps: { gap: string; why: string }[];
   /** Najważniejsze zasady prawne, które profil uwzględnia. */
   legal: string[];
+  /** Szablony programów monitorowania (projekty do zatwierdzenia przez lekarza placówki). */
+  programs?: string[];
 }
 
 const doc = (id: string, label: string, accept: RequiredDocument['accept'], extra: Partial<RequiredDocument> = {}): RequiredDocument => ({ id, label, accept, ...extra });
@@ -293,6 +295,105 @@ export const CLINIC_PROFILES: ClinicProfile[] = [
       { gap: 'Umowy i rozliczenia z pracodawcami, portal pracodawcy', why: 'Nie zaimplementowano.' },
     ],
     legal: ['Pracodawca nie otrzymuje dokumentacji medycznej — wyłącznie orzeczenie.'],
+  },
+  {
+    id: 'endokrynologia',
+    version: 'profil-endokrynologia/2026-11-1',
+    name: 'Endokrynologia i choroby metaboliczne',
+    forWhom: 'Poradnie endokrynologiczne, diabetologiczne i metaboliczne, leczenie otyłości: pacjenci z cyklicznymi badaniami i wizytami kontrolnymi.',
+    features: [],
+    modulesOn: ['workspace', 'medical-snapshot', 'inbox', 'facts', 'invite', 'scribe', 'diagnoses', 'video', 'monitoring-programs'],
+    noteTemplates: ['general', 'soap', 'full'],
+    specialties: ['endokrynologia', 'diabetologia'],
+    requiredDocuments: [
+      doc('endo-labs', 'Wyniki badań hormonalnych i metabolicznych z ostatnich 3 miesięcy', ['lab'], { optional: true }),
+      doc('endo-imaging', 'Opis USG tarczycy (jeśli wykonane)', ['imaging'], { optional: true }),
+    ],
+    services: [
+      { key: 'endo-pierwsza', name: 'Konsultacja endokrynologiczna — pierwsza wizyta', durationMinutes: 30, mode: 'in-person', specialty: 'endokrynologia' },
+      { key: 'endo-kontrola', name: 'Wizyta kontrolna z omówieniem wyników', durationMinutes: 20, mode: 'in-person', specialty: 'endokrynologia' },
+      { key: 'endo-tele', name: 'Teleporada — omówienie wyników badań kontrolnych', durationMinutes: 15, mode: 'tele', specialty: 'endokrynologia' },
+      { key: 'diab-kontrola', name: 'Wizyta kontrolna diabetologiczna', durationMinutes: 20, mode: 'in-person', specialty: 'diabetologia' },
+    ],
+    interviews: ['first-visit', 'diabetology'],
+    needs: [
+      { need: 'Program badań kontrolnych z terminami (np. TSH co 6 mies., HbA1c co 3 mies.)', where: 'Programy monitorowania: placówka zatwierdza program, pacjent widzi „Moje programy badań”' },
+      { need: 'Wyniki z różnych laboratoriów w jednej historii', where: 'Karta pacjenta → Biomarkery (każdy wynik z nazwą laboratorium i zakresem z jego dokumentu)' },
+      { need: 'Lista pacjentów z zaległymi badaniami dla rejestracji', where: 'Programy monitorowania → Pacjenci w programach (filtr „zaległe”)' },
+      { need: 'Glukometr i pomiary z domu', where: 'Pomiary pacjenta (Bluetooth, Health Connect, Apple Health), import CSV' },
+    ],
+    gaps: [
+      { gap: 'Zamawianie badań w laboratoriach (ALAB, Diagnostyka) bezpośrednio z aplikacji', why: 'Wymaga umów i interfejsów laboratoriów; dziś pacjent dostaje listę badań do wykonania, a wyniki wgrywa lub placówka je wprowadza.' },
+      { gap: 'Dobór dawek leków i ocena wyników', why: 'Byłoby wyrobem medycznym (MDR) — decyzje podejmuje lekarz, aplikacja tylko pokazuje dane i terminy.' },
+      { gap: 'Integracja z ciągłym monitorowaniem glikemii (CGM)', why: 'Brak publicznych interfejsów producentów w Polsce bez umów; możliwy import CSV.' },
+    ],
+    legal: [
+      'Program monitorowania to plan administracyjny ustalony przez lekarza; aplikacja liczy terminy z dat wyników, nie ocenia wartości.',
+      'Przypomnienia poza aplikacją nie zawierają nazw badań ani danych o zdrowiu.',
+    ],
+    programs: ['tarczyca', 'metabolika', 'hormony-mezczyzny'],
+  },
+  {
+    id: 'longevity',
+    version: 'profil-longevity/2026-11-1',
+    name: 'Longevity i profilaktyka',
+    forWhom: 'Kliniki longevity, programy profilaktyczne i abonamenty zdrowotne z cyklicznymi badaniami i konsultacjami.',
+    features: [],
+    modulesOn: ['workspace', 'medical-snapshot', 'inbox', 'facts', 'invite', 'video', 'monitoring-programs', 'patient-reminders'],
+    noteTemplates: ['general', 'full'],
+    specialties: ['interna', 'medycyna-stylu-zycia'],
+    requiredDocuments: [doc('lon-labs', 'Wyniki badań z ostatnich 12 miesięcy (dowolne laboratorium)', ['lab'], { optional: true })],
+    services: [
+      { key: 'lon-start', name: 'Konsultacja startowa programu profilaktycznego', durationMinutes: 45, mode: 'in-person', specialty: 'interna' },
+      { key: 'lon-wyniki', name: 'Omówienie wyników panelu badań', durationMinutes: 30, mode: 'tele', specialty: 'interna' },
+      { key: 'lon-kontrola', name: 'Wizyta kontrolna w programie', durationMinutes: 30, mode: 'in-person', specialty: 'interna' },
+      { key: 'lon-dietetyk', name: 'Konsultacja dietetyczna', durationMinutes: 45, mode: 'tele', specialty: 'medycyna-stylu-zycia' },
+    ],
+    interviews: ['first-visit'],
+    needs: [
+      { need: 'Panel badań cyklicznych z historią wyników (różne laboratoria)', where: 'Programy monitorowania i Biomarkery' },
+      { need: 'Aplikacja pacjenta z historią wyników i terminami badań', where: '„Moje programy badań”, wyniki z wersjami, oś czasu' },
+      { need: 'Dane z zegarków i aplikacji zdrowia (kroki, sen)', where: 'Apple Health, Health Connect, Withings, Validic' },
+      { need: 'Okresowe konsultacje (także wideo)', where: 'Rezerwacje, teleporady, karta „Po wizycie”' },
+    ],
+    gaps: [
+      { gap: '„Wiek biologiczny”, wskaźniki ryzyka, indywidualny protokół wyliczany przez aplikację', why: 'Ocena danych o zdrowiu przez oprogramowanie to wyrób medyczny (MDR) i system AI wysokiego ryzyka — protokół układa lekarz.' },
+      { gap: 'Sprzedaż pakietów, płatności i abonamentów online', why: 'Nie zaimplementowano — rozliczenia prowadzi system placówki.' },
+      { gap: 'Zamawianie badań w laboratoriach przez API', why: 'Wymaga umów z laboratoriami; pacjent dostaje listę badań do wykonania.' },
+    ],
+    legal: [
+      'Aplikacja nie ocenia wyników, nie wylicza ryzyka ani „wieku biologicznego”.',
+      'Informacja o usługach zgodnie z Kodeksem Etyki Lekarskiej — bez obietnic efektów zdrowotnych.',
+    ],
+    programs: ['profilaktyka-roczna', 'longevity-rozszerzony'],
+  },
+  {
+    id: 'sport',
+    version: 'profil-sport/2026-11-1',
+    name: 'Medycyna sportowa',
+    forWhom: 'Poradnie medycyny sportowej i kluby: badania okresowe zawodników, monitorowanie obciążeń i powrotu po kontuzji.',
+    features: [],
+    modulesOn: ['workspace', 'medical-snapshot', 'inbox', 'facts', 'invite', 'rehab-plan', 'monitoring-programs'],
+    noteTemplates: ['general', 'soap'],
+    specialties: ['medycyna-sportowa', 'fizjoterapia'],
+    requiredDocuments: [doc('sport-labs', 'Wyniki badań z ostatnich 6 miesięcy', ['lab'], { optional: true })],
+    services: [
+      { key: 'sport-badanie', name: 'Badanie lekarza medycyny sportowej', durationMinutes: 30, mode: 'in-person', specialty: 'medycyna-sportowa' },
+      { key: 'sport-wyniki', name: 'Omówienie wyników panelu okresowego', durationMinutes: 20, mode: 'tele', specialty: 'medycyna-sportowa' },
+      { key: 'sport-fizjo', name: 'Fizjoterapia — powrót po kontuzji', durationMinutes: 45, mode: 'in-person', specialty: 'fizjoterapia' },
+    ],
+    interviews: ['first-visit'],
+    needs: [
+      { need: 'Panel okresowy (morfologia, ferrytyna, witamina D, CK) z terminami', where: 'Programy monitorowania' },
+      { need: 'Dane z zegarków (kroki, sen) obok wyników', where: 'Apple Health, Health Connect, Withings — karta pacjenta' },
+      { need: 'Plan ćwiczeń po kontuzji z kontrolą wykonania', where: 'Plan rehabilitacji' },
+    ],
+    gaps: [
+      { gap: 'Orzeczenia o zdolności do uprawiania sportu z datą ważności', why: 'Nie zaimplementowano — wydaje je lekarz w systemie placówki.' },
+      { gap: 'Testy wydolnościowe (VO2max, ergospirometria) z urządzeń', why: 'Brak integracji z urządzeniami pracowni; wynik można dodać jako dokument.' },
+    ],
+    legal: ['Dane zawodnika trafiają do klubu tylko za udostępnieniem przez zawodnika (zakres i czas).'],
+    programs: ['sport'],
   },
 ];
 

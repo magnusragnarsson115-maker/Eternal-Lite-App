@@ -171,6 +171,15 @@ function sections(data: PreviewData): Section[] {
         },
         {
           persona: 'doctor',
+          route: `${card}?tab=programy`,
+          title: { pl: 'Program badań i biomarkery z wielu laboratoriów', en: 'Test programme and biomarkers from several laboratories' },
+          what: {
+            pl: 'Zakładka „Program”: program „Profilaktyka dorosłych” zatwierdzony przez lekarkę — przy każdym badaniu data ostatniego wyniku, laboratorium i następny termin (stan terminu, nie ocena wyniku). Zakładka „Biomarkery”: wyniki z „Laboratorium Eternal” i „Laboratorium Medyczne Warta” z zakresami z ich dokumentów, filtr laboratorium. Lista zaległości dla rejestracji: menu „Programy badań”.',
+            en: '“Programme” tab: the “Adult prevention” programme approved by the doctor — each test shows the last result date, laboratory and next due date (due-date status, not an assessment). “Biomarkers” tab: results from two laboratories with ranges from their documents, laboratory filter. Overdue list for reception: “Test programmes” in the menu.',
+          },
+        },
+        {
+          persona: 'doctor',
           route: scribeVisit ? `/panel/wizyta/${scribeVisit}?tab=scribe` : '/panel/kalendarz',
           title: { pl: 'Eternal Scribe — notatka z rozmowy', en: 'Eternal Scribe — note from the conversation' },
           what: {
@@ -232,6 +241,15 @@ function sections(data: PreviewData): Section[] {
       title: { pl: 'Administrator placówki', en: 'Clinic administrator' },
       who: { pl: 'konto administratora', en: 'administrator account' },
       steps: [
+        {
+          persona: 'admin',
+          route: '/panel/admin?tab=api',
+          title: { pl: 'API dla partnerów i karta dla nabywcy AI', en: 'Partner API and AI buyer card' },
+          what: {
+            pl: 'Klient API partnera: OAuth 2.0 client credentials, zakresy tylko do odczytu, cel i potwierdzenie umowy powierzenia; FHIR R4 jednej placówki, podsumowanie pacjenta, webhooki podpisane HMAC. Zakładka obok — „Karta dla nabywcy AI”: odpowiedzi na obszary Poradnika Nabywcy AI z danych instancji.',
+            en: 'Partner API client: OAuth 2.0 client credentials, read-only scopes, purpose and data processing agreement confirmation; one clinic’s FHIR R4, patient summary, HMAC-signed webhooks. Next tab — “AI buyer card”: answers to the AI Buyer’s Guide areas from this instance’s data.',
+          },
+        },
         {
           persona: 'admin',
           route: '/panel/admin?tab=integrations',

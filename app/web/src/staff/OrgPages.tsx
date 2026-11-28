@@ -24,6 +24,8 @@ export const PROFESSION_LABEL: Record<Profession, string> = {
 import { Badge, Button, Card, Checkbox, Empty, Modal, Notice, PageHead, QueryError, SelectField, Skeleton, Tabs, TextArea, TextField, useToast } from '../ui';
 import { ThreadConversation } from '../ui/ThreadView';
 import { PartnersPanel } from './PartnersPanel';
+import { PartnerApiTab } from './PartnerApiTab';
+import { AiBuyerCardTab } from './AiBuyerCardTab';
 
 // --- wiadomości --------------------------------------------------------------------------------------
 
@@ -284,7 +286,7 @@ export function OutboxPage() {
 
 // --- administracja ---------------------------------------------------------------------------------------
 
-const ADMIN_TABS = ['settings', 'profiles', 'users', 'services', 'integrations', 'audit', 'requests'] as const;
+const ADMIN_TABS = ['settings', 'profiles', 'users', 'services', 'integrations', 'api', 'ai', 'audit', 'requests'] as const;
 type AdminTab = (typeof ADMIN_TABS)[number];
 
 export function AdminPage() {
@@ -310,6 +312,8 @@ export function AdminPage() {
           { value: 'users', label: t('Personel') },
           { value: 'services', label: t('Usługi i lekarze') },
           { value: 'integrations', label: t('Integracje') },
+          { value: 'api', label: t('API dla partnerów') },
+          { value: 'ai', label: t('Karta dla nabywcy AI') },
           { value: 'audit', label: t('Dziennik zdarzeń') },
           { value: 'requests', label: t('Wnioski pacjentów') },
         ]}
@@ -319,6 +323,8 @@ export function AdminPage() {
       {tab === 'users' && <UsersTab />}
       {tab === 'services' && <CatalogTab />}
       {tab === 'integrations' && <IntegrationsTab />}
+      {tab === 'api' && <PartnerApiTab />}
+      {tab === 'ai' && <AiBuyerCardTab />}
       {tab === 'audit' && <AuditTab />}
       {tab === 'requests' && <RequestsTab />}
     </div>

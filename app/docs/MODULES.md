@@ -2,7 +2,7 @@
 
 Źródło zakresu: plik **12.8 „Aplikacja — skład”** (arkusze A2 *Funkcje i etapy*, A3 *Skład na etap*, A7 *Wybór na etap*).
 Zakres: **78 pozycji** z etapami „wersja pilotażowa” (37), „MVP-1” (11) i „MVP” (30), w podziale na moduły
-Doctor (D0–D12), Pacjent (P1–P14) i Rdzeń wspólny (R1–R10).
+Doctor (D0–D12, w rundzie 6 także D14 programy monitorowania i D15 API dla partnerów), Pacjent (P1–P14) i Rdzeń wspólny (R1–R10).
 
 ## Rejestr modułów i włączanie
 
@@ -21,6 +21,8 @@ Numery kryzysowe (P14, F8.1) nie mają przełącznika.
 | Eternal Scribe i karta „Po wizycie” | D5 | pilotaż | klinika |
 | Wideo, rezerwacje, przypomnienia | D7 | MVP-1 | klinika |
 | Mierniki pilotażu i jakości | D12 | pilotaż | klinika |
+| Programy monitorowania i biomarkery | D14 | MVP | klinika |
+| API dla partnerów (FHIR R4, webhooki) | D15 | MVP | klinika |
 | Udostępnianie na czas i „kto oglądał” | P2 | MVP | operator |
 | Dokumenty i wyniki w aplikacji | P3 | MVP | operator |
 | Wpisy ręczne i korekta | P4 | MVP | operator |
@@ -236,6 +238,20 @@ produkty i partie, karty zabiegów, zgody na zabieg i na wizerunek, powikłania)
 | Medycyna estetyczna: produkty i partie, karta zabiegu z mapą iniekcji, wymóg lekarza, zgoda pisemna (wydruk + skan), zgoda na wizerunek, zdjęcia przed/po, powikłania, VAT z celu | `S/services/aesthetic.ts`, `S/content/aestheticConsents.ts`, `W/staff/AestheticPages.tsx`, `W/patient/ClinicProfilePages.tsx` (`MyProceduresPage`) | `profiles.test.ts` |
 | Szablony notatek „Porada kompleksowa” i „Karta zabiegu”, wywiad kwalifikacyjny do zabiegu estetycznego | `S/scribe/templates.ts`, `S/content/interviews.ts` | `profiles.test.ts` |
 | Zawód w profilu personelu; VAT, wymóg lekarza, wzór zgody i kontrola w usłudze | `S/services/directory.ts`, `W/staff/OrgPages.tsx` (`CatalogTab`) | `profiles.test.ts` |
+
+### Runda 6 — programy monitorowania, biomarkery z wielu laboratoriów, API partnerów, Medplum, karta nabywcy AI
+
+Opis podobieństw do konkurencji i partnerów: [`KONKURENCJA_I_PARTNERZY.md`](KONKURENCJA_I_PARTNERZY.md). Migracja 19
+(`monitoring_program`, `program_enrollment`, `api_client`, `api_token`, `api_webhook`, `webhook_delivery`).
+
+| Pozycje | Gdzie w kodzie | Testy |
+|---|---|---|
+| D14 programy monitorowania: szablony (profilaktyka roczna, longevity, tarczyca, metabolika, kontrola hormonalna mężczyzn, sport) → projekt → zatwierdzenie lekarza z PWZ związane ze skrótem treści → zapis pacjenta → terminy z dat wyników (LOINC, dowolne laboratorium), wizyta kontrolna z odbytych wizyt, lista zaległości dla rejestracji, przypomnienia co najwyżej co 14 dni bez danych o zdrowiu | `S/content/monitoringPrograms.ts`, `S/services/programs.ts`, `S/routes/programs.ts`, `W/staff/ProgramPages.tsx`, `W/patient/ProgramPages.tsx` (`MyProgramsPage`) | `programs.test.ts` |
+| Biomarkery z wielu laboratoriów: nazwa laboratorium przy każdym wyniku (raport faktów, dane pacjenta), zakładka „Biomarkery” z filtrem laboratorium; słownik badań rozszerzony o testosteron, SHBG, estradiol, LH, FSH, prolaktynę, DHEA-S, homocysteinę, ApoB, Lp(a) | `S/services/facts.ts`, `S/services/patientData.ts`, `S/labs/dictionary.ts`, `S/labs/explanations.ts`, `W/staff/ProgramPages.tsx` (`BiomarkersPanel`) | `mvp-p0.test.ts`, `programs.test.ts` |
+| Profile placówek: endokrynologia i choroby metaboliczne, longevity i profilaktyka, medycyna sportowa (projekty programów z szablonów) | `S/content/clinicProfiles.ts`, `S/services/clinicProfile.ts` | `programs.test.ts` |
+| D15 API dla partnerów: klienci OAuth 2.0 client credentials (sekret jako skrót, zakresy `system/<Typ>.read`, cel i potwierdzenie podstawy prawnej), `/oauth2/token`, `/.well-known/smart-configuration`, fasada FHIR w zakresie placówki z dziennikiem „API: …”, `Patient/$summary` (sekcje IPS), webhooki z referencjami, HMAC i blokadą SSRF | `S/services/partnerApi.ts`, `S/routes/partnerApi.ts`, `S/routes/fhir.ts`, `W/staff/PartnerApiTab.tsx` | `partner-api.test.ts` |
+| Karta dla nabywcy AI (Poradnik Nabywcy AI w ochronie zdrowia, 26.11.2026) z danych instancji | `S/services/aiBuyerCard.ts`, `W/staff/AiBuyerCardTab.tsx`, [`NABYWCA_AI.md`](NABYWCA_AI.md) | `partner-api.test.ts` |
+| Medplum na tym samym serwerze: nakładka compose (sieć wewnętrzna, wersje przypięte), konfiguracja projektu i klienta, ponawianie po 429, kopia `pg_dump` | `docker-compose.medplum.yml`, `deploy/medplum-setup.mjs`, `deploy/eternal.sh` (`--fhir medplum`), `S/fhir/remote.ts` | CI: walidacja compose; ręcznie: dane pokazowe + e2e na Medplum 5.2.18 |
 
 ### Rdzeń wspólny (R1–R10) i D0
 

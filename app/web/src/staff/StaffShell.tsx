@@ -1,5 +1,5 @@
 import { useQuery } from '@tanstack/react-query';
-import { BarChart3, Bell, Building2, CalendarDays, CalendarRange, HeartHandshake, Inbox, LayoutDashboard, LayoutGrid, LogOut, Menu, MessageSquare, Send, Settings, Share2, Syringe, UserCog, Users, X } from 'lucide-react';
+import { BarChart3, Bell, Building2, CalendarDays, ClipboardList, CalendarRange, HeartHandshake, Inbox, LayoutDashboard, LayoutGrid, LogOut, Menu, MessageSquare, Send, Settings, Share2, Syringe, UserCog, Users, X } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
 import { Link, NavLink, Navigate, Outlet, useLocation } from 'react-router-dom';
 import { get } from '../api';
@@ -78,6 +78,11 @@ export function StaffShell() {
             <NavLink to="/panel/pacjenci">
               <Users size={19} /> {t('Pacjenci')}
             </NavLink>
+            {on('monitoring-programs') && (
+              <NavLink to="/panel/programy">
+                <ClipboardList size={19} /> {t('Programy badań')}
+              </NavLink>
+            )}
             {feat('poz') && (
               <NavLink to="/panel/poz">
                 <HeartHandshake size={19} /> {t('POZ')}

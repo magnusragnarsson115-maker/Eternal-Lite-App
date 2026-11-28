@@ -126,6 +126,9 @@ Bezpieczeństwo: `npm run sbom` (wykaz składników CycloneDX), `npm run audit:d
 
 Analogicznie `FHIR_BACKEND=fhir` dla HAPI FHIR, Azure Health Data Services, Google Cloud Healthcare API itp.
 Szczegóły i status każdej integracji: [`docs/INTEGRATIONS.md`](docs/INTEGRATIONS.md).
+API dla systemów partnerów (OAuth 2.0, FHIR R4, webhooki): [`docs/API_PARTNEROW.md`](docs/API_PARTNEROW.md); karta dla nabywcy AI
+według Poradnika Nabywcy AI: [`docs/NABYWCA_AI.md`](docs/NABYWCA_AI.md); podobieństwa do konkurencji i partnerów:
+[`docs/KONKURENCJA_I_PARTNERZY.md`](docs/KONKURENCJA_I_PARTNERZY.md).
 
 ## Testy
 

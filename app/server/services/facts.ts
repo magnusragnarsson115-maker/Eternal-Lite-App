@@ -17,7 +17,7 @@ import { prepFor, type VisitPrep } from './inbox.js';
 import { type IntakeExtract, KIND_LABEL, listIntake } from './intake.js';
 import { staffOrgId } from './orgs.js';
 import { toAppointmentView } from './scheduling.js';
-import { labRange } from './patientData.js';
+import { labName, labRange } from './patientData.js';
 import { latestHealthSurveys } from './surveys.js';
 
 /**
@@ -35,6 +35,8 @@ export interface FactPoint {
   unit?: string;
   range?: string;
   labFlag?: string;
+  /** Laboratorium z dokumentu (Observation.performer) — zakresy referencyjne różnią się między laboratoriami. */
+  laboratory?: string;
   source: { kind: 'clinic' | 'patient-document' | 'intake'; ref: string; label: string; binaryId?: string; intakeId?: string; line?: number; text?: string };
   trust: string;
   observationRef?: string;
@@ -197,6 +199,7 @@ export async function buildFacts(user: AppUser, actor: AuditActor, input: { pati
       ...v,
       range: obsRange(o),
       labFlag: o.interpretation?.[0]?.coding?.[0]?.code,
+      laboratory: labName(rep?.performer) ?? labName(o.performer),
       source: { kind: 'clinic', ref: `DiagnosticReport/${rep?.id}`, label: `${rep?.code.text ?? 'Wynik'} (placówka)`, binaryId: rep?.presentedForm?.[0]?.url ? idFromRef(rep.presentedForm[0].url) : undefined },
       trust: trustCode(o),
       observationRef: `Observation/${o.id}`,
@@ -225,6 +228,7 @@ export async function buildFacts(user: AppUser, actor: AuditActor, input: { pati
         ...v,
         range: obsRange(o),
         labFlag: o.interpretation?.[0]?.coding?.[0]?.code,
+        laboratory: labName(o.performer),
         source: {
           kind: 'patient-document',
           ref: docRef,
@@ -269,6 +273,7 @@ export async function buildFacts(user: AppUser, actor: AuditActor, input: { pati
           unit: f.unitRaw ?? f.unit,
           range: f.rangeText,
           labFlag: f.flag,
+          laboratory: ex?.laboratory,
           source: { kind: 'intake', ref: `urn:eternal:intake:${it.id}`, label: `${it.filename ?? 'Plik'} (nie zapisany przez pacjenta)`, binaryId: it.binary_id, intakeId: it.id, line: f.line + 1, text: f.sourceText },
           trust: TRUST.machineUnconfirmed.code,
         });

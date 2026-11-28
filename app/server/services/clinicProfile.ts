@@ -4,6 +4,7 @@ import { HttpError, notFound } from '../lib/util.js';
 import { listModules, moduleDef, setModuleFlag } from '../modules.js';
 import { NOTE_TEMPLATE_IDS } from '../scribe/templates.js';
 import { getClinicSettings, listLocations, listServices, updateClinicSettings, upsertService } from './directory.js';
+import { ensureTemplatePrograms, missingTemplatePrograms } from './programs.js';
 
 /**
  * Profile placówek: wybór „produktu” pod rodzaj kliniki. Zastosowanie profilu tylko DODAJE — moduły, usługi,
@@ -47,6 +48,8 @@ export interface ProfilePreview {
     requiredDocuments: string[];
     noteTemplates: string[];
     specialties: string[];
+    /** Projekty programów monitorowania z szablonów profilu (zatwierdza lekarz placówki). */
+    programs: string[];
   };
 }
 
@@ -77,6 +80,7 @@ export async function previewProfile(id: string, orgId?: string): Promise<Profil
       requiredDocuments: p.requiredDocuments.filter((d) => !settings.requiredDocuments.some((e) => e.id === d.id)).map((d) => d.label),
       noteTemplates: p.noteTemplates.filter((t) => !settings.noteTemplates.includes(t) && (NOTE_TEMPLATE_IDS as readonly string[]).includes(t)),
       specialties: p.specialties.filter((s) => !settings.specialties.includes(s)),
+      programs: missingTemplatePrograms(orgId, p.programs ?? []),
     },
   };
 }
@@ -122,10 +126,11 @@ export async function applyProfile(actor: AuditActor, id: string, orgId?: string
     },
     orgId,
   );
+  if (orgId && p.programs?.length) ensureTemplatePrograms(actor, orgId, p.programs);
   audit(actor, {
     action: 'U',
     subtype: 'clinic-profile-apply',
-    detail: { profile: p.id, version: p.version, modules: preview.changes.modules.map((m) => m.id), services: preview.changes.services.length, documents: preview.changes.requiredDocuments.length },
+    detail: { profile: p.id, version: p.version, modules: preview.changes.modules.map((m) => m.id), services: preview.changes.services.length, documents: preview.changes.requiredDocuments.length, programs: preview.changes.programs.length },
   });
   return previewProfile(id, orgId);
 }

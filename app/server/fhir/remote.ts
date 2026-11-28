@@ -214,6 +214,24 @@ export class MedplumFhirRepository implements FhirRepository {
     await this.client.startClientLogin(this.opts.clientId, this.opts.clientSecret);
   }
 
+  /**
+   * Medplum ogranicza liczbę zapytań (domyślnie 50 000 punktów FHIR na minutę na użytkownika) — przy odpowiedzi
+   * 429 czekamy tyle, ile podaje serwer (najwyżej 65 s), i ponawiamy do 3 razy. Inne błędy jak dotąd.
+   */
+  private async call<T>(fn: () => Promise<T>, type?: string, id?: string): Promise<T> {
+    for (let attempt = 0; ; attempt++) {
+      try {
+        return await this.wrap(fn(), type, id);
+      } catch (err) {
+        const msg = err instanceof Error ? err.message : String(err);
+        const throttled = (err instanceof OperationOutcomeError && err.outcome.issue?.[0]?.code === 'throttled') || /Too Many Requests/i.test(msg);
+        if (!throttled || attempt >= 3) throw err;
+        const wait = Number(/"_msBeforeNext":(\d+)/.exec(msg)?.[1] ?? 5000);
+        await new Promise((r) => setTimeout(r, Math.min(Math.max(wait, 1000), 65_000) + 250));
+      }
+    }
+  }
+
   private wrap<T>(promise: Promise<T>, type?: string, id?: string): Promise<T> {
     return promise.catch((err: unknown) => {
       if (err instanceof OperationOutcomeError) {
@@ -228,11 +246,11 @@ export class MedplumFhirRepository implements FhirRepository {
 
   async create<T extends Resource>(resource: T): Promise<T> {
     validateFhir(resource);
-    return this.wrap(this.client.createResource(resource)) as Promise<T>;
+    return this.call(() => this.client.createResource(resource)) as Promise<T>;
   }
 
   async read<T extends Resource>(type: T['resourceType'], id: string): Promise<T> {
-    return this.wrap(this.client.readResource(type, id), type, id) as Promise<T>;
+    return this.call(() => this.client.readResource(type, id), type, id) as Promise<T>;
   }
 
   async readOptional<T extends Resource>(type: T['resourceType'], id: string): Promise<T | undefined> {
@@ -247,36 +265,36 @@ export class MedplumFhirRepository implements FhirRepository {
   async update<T extends Resource>(resource: T, opts?: { ifMatch?: string }): Promise<T> {
     validateFhir(resource);
     const headers = opts?.ifMatch ? { 'If-Match': `W/"${opts.ifMatch}"` } : undefined;
-    return this.wrap(this.client.updateResource(resource as T & { id: string }, headers ? { headers } : undefined)) as Promise<T>;
+    return this.call(() => this.client.updateResource(resource as T & { id: string }, headers ? { headers } : undefined)) as Promise<T>;
   }
 
   async delete(type: ResourceType, id: string): Promise<void> {
-    await this.wrap(this.client.deleteResource(type, id), type, id);
+    await this.call(() => this.client.deleteResource(type, id), type, id);
   }
 
   async search<T extends Resource>(type: T['resourceType'], params: SearchParams = {}): Promise<T[]> {
     const q = toQuery(params);
-    const result = await this.wrap(this.client.searchResources(type, q));
+    const result = await this.call(() => this.client.searchResources(type, q));
     return [...result] as unknown as T[];
   }
 
   async history<T extends Resource>(type: T['resourceType'], id: string): Promise<T[]> {
-    const bundle = await this.wrap(this.client.readHistory(type, id), type, id);
+    const bundle = await this.call(() => this.client.readHistory(type, id), type, id);
     return (bundle.entry ?? []).map((e) => e.resource as T).filter(Boolean);
   }
 
   async saveBinary(data: Buffer, contentType: string, filename?: string): Promise<StoredBinary> {
-    const bin = await this.wrap(this.client.createBinary(new Uint8Array(data), filename, contentType));
+    const bin = await this.call(() => this.client.createBinary(new Uint8Array(data), filename, contentType));
     return { id: bin.id, url: `Binary/${bin.id}`, contentType, size: data.length, sha256: sha256(data) };
   }
 
   async readBinary(id: string): Promise<{ data: Buffer; contentType: string }> {
-    const blob = (await this.wrap(this.client.download(`Binary/${id}`))) as Blob;
+    const blob = (await this.call(() => this.client.download(`Binary/${id}`))) as Blob;
     return { data: Buffer.from(await blob.arrayBuffer()), contentType: blob.type || 'application/octet-stream' };
   }
 
   async expunge(type: ResourceType, id: string): Promise<void> {
-    await this.wrap(this.client.deleteResource(type, id), type, id).catch((err: Error) => {
+    await this.call(() => this.client.deleteResource(type, id), type, id).catch((err: Error) => {
       if (!(err instanceof FhirNotFoundError)) throw err;
     });
     await this.client.post(this.client.fhirUrl(type, id, '$expunge'), {}).catch(() => undefined);
@@ -284,7 +302,7 @@ export class MedplumFhirRepository implements FhirRepository {
 
   async deleteBinary(id: string): Promise<void> {
     // Medplum: DELETE zostawia historię wersji — trwałe usunięcie wymaga dodatkowo $expunge (uprawnienia administratora projektu)
-    await this.wrap(this.client.deleteResource('Binary', id), 'Binary', id).catch((err: Error) => {
+    await this.call(() => this.client.deleteResource('Binary', id), 'Binary', id).catch((err: Error) => {
       if (!(err instanceof FhirNotFoundError)) throw err;
     });
     await this.client.post(this.client.fhirUrl('Binary', id, '$expunge'), {}).catch(() => undefined);

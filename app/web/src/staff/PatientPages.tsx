@@ -13,6 +13,7 @@ import type { AppointmentView, ConsentState, MeasurementView, MedicationView, Pa
 import { Badge, Button, Card, Checkbox, Combobox, Empty, Modal, Notice, PageHead, QueryError, SelectField, Skeleton, StatusBadge, Switch, Tabs, TextArea, TextField, useToast } from '../ui';
 import { RehabPanel } from './RehabPanel';
 import { DiagnosesPanel } from './DiagnosesPanel';
+import { BiomarkersPanel, PatientProgramsPanel } from './ProgramPages';
 import { SnapshotPanel, TimelinePanel } from './SnapshotPanel';
 import { SlotPicker } from '../ui/SlotPicker';
 import { TrendChart } from '../ui/TrendChart';
@@ -165,7 +166,7 @@ interface ClinicalData {
   questionnaires: { id: string; authored: string; answers: { question: string; answer: string }[]; appointmentId: string }[];
 }
 
-const TAB_IDS = ['snapshot', 'timeline', 'ipom', 'zabiegi', 'data', 'appointments', 'records', 'measurements', 'medications', 'questionnaires', 'rehab', 'diagnoses', 'messages', 'consents'] as const;
+const TAB_IDS = ['snapshot', 'timeline', 'programy', 'biomarkery', 'ipom', 'zabiegi', 'data', 'appointments', 'records', 'measurements', 'medications', 'questionnaires', 'rehab', 'diagnoses', 'messages', 'consents'] as const;
 type Tab = (typeof TAB_IDS)[number];
 
 export function PatientDetailPage() {
@@ -197,6 +198,7 @@ export function PatientDetailPage() {
 
   const card = useQuery({ queryKey: ['patient', id], queryFn: () => get<PatientCard>(`/api/staff/patients/${id}`) });
   const clinicFeatures = useQuery({ queryKey: ['clinic-profile'], queryFn: () => get<{ features: string[] }>('/api/staff/clinic-profile'), staleTime: 300_000 });
+  const modules = useQuery({ queryKey: ['modules'], queryFn: () => get<{ items: { id: string; active: boolean }[] }>('/api/modules'), staleTime: 300_000 });
   const clinical = useQuery({ queryKey: ['patient-clinical', id], queryFn: () => get<ClinicalData>(`/api/staff/patients/${id}/clinical`), enabled: clinician && ['records', 'measurements', 'medications', 'questionnaires'].includes(tab) });
   const threads = useQuery({ queryKey: ['threads', 'patient', id], queryFn: () => get<{ items: ThreadView[] }>(`/api/staff/threads${qs({ patientId: id })}`), enabled: tab === 'messages' });
 
@@ -222,6 +224,7 @@ export function PatientDetailPage() {
   if (card.isError) return <QueryError error={card.error} />;
   const { patient: p, consents, appointments } = card.data!;
   const features = clinicFeatures.data?.features ?? [];
+  const moduleOn = (m: string) => modules.data?.items.find((x) => x.id === m)?.active ?? true;
   const upcoming = appointments.filter((a) => ['booked', 'arrived'].includes(a.status) && Date.parse(a.end) > Date.now());
 
   const tabs: { value: Tab; label: string }[] = [
@@ -231,6 +234,8 @@ export function PatientDetailPage() {
           { value: 'timeline', label: t('Oś czasu') },
         ] as { value: Tab; label: string }[])
       : []),
+    ...(moduleOn('monitoring-programs') ? [{ value: 'programy' as Tab, label: t('Program') }] : []),
+    ...(clinician && moduleOn('facts') ? [{ value: 'biomarkery' as Tab, label: t('Biomarkery') }] : []),
     ...(features.includes('poz') && (clinician || hasRole(me, 'reception')) ? [{ value: 'ipom' as Tab, label: t('Opieka koordynowana') }] : []),
     ...(features.includes('aesthetic') && (clinician || hasRole(me, 'reception')) ? [{ value: 'zabiegi' as Tab, label: t('Zabiegi') }] : []),
     { value: 'data', label: t('Dane') },
@@ -279,6 +284,8 @@ export function PatientDetailPage() {
 
       {tab === 'snapshot' && clinician && <SnapshotPanel patientId={id} patientName={p.name} />}
       {tab === 'timeline' && clinician && <TimelinePanel patientId={id} />}
+      {tab === 'programy' && moduleOn('monitoring-programs') && <PatientProgramsPanel patientId={id} />}
+      {tab === 'biomarkery' && clinician && <BiomarkersPanel patientId={id} />}
       {tab === 'ipom' && features.includes('poz') && (
         <div className="stack">
           <PatientPozSummary patientId={id} />

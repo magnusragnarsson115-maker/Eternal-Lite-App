@@ -54,6 +54,17 @@ co Medplum obsługuje — gwarancja braku podwójnych rezerwacji jest zachowana 
 Ograniczenie: zmiany wprowadzone w Medplum z pominięciem Eternal (np. w Medplum App) nie generują zdarzeń
 na żywo — widoki odświeżą się przy następnym pobraniu. Rozszerzenie: subskrypcje FHIR (WebSocket) Medplum.
 
+**Medplum na serwerze placówki (runda 6):** `./deploy/eternal.sh install --fhir medplum` uruchamia Medplum 5.2.18
+z PostgreSQL 16 i Valkey 8.1.11 w sieci wewnętrznej (`docker-compose.medplum.yml`), zakłada projekt „Eternal” i klienta
+API (`deploy/medplum-setup.mjs`) i dokłada `pg_dump` do kopii zapasowej — [`WDROZENIE_SERWER.md`](WDROZENIE_SERWER.md).
+Sprawdzone 2026-11-28: pełne dane pokazowe zapisane w Medplum w 18 s, testy e2e, programy, biomarkery, API partnerów
+i `Patient/$summary` na Medplum. Przy odpowiedzi 429 (limit punktów FHIR Medplum) adapter czeka i ponawia.
+
+## API dla partnerów (runda 6)
+
+Systemy zewnętrzne placówki czytają jej dane przez fasadę FHIR R4 z tokenem OAuth 2.0 (client credentials) i dostają
+webhooki o zmianach — opis i przykłady: [`API_PARTNEROW.md`](API_PARTNEROW.md).
+
 ## NFZ — Terminy Leczenia
 
 `GET https://api.nfz.gov.pl/app-itl-api/queues` (`benefit`, `province`, `case` 1/2, `locality`, `format=json`,

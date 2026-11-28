@@ -83,6 +83,17 @@ export const LAB_TESTS: LabTestDef[] = [
   { key: 'insulin', pl: 'Insulina', loinc: '20448-7', loincDisplay: 'Insulin [Units/volume] in Serum or Plasma', units: ['u[IU]/mL', 'm[IU]/L', 'pmol/L'], names: ['Insulina', 'Insulina na czczo'] },
   { key: 'cortisol', pl: 'Kortyzol', loinc: '2143-6', loincDisplay: 'Cortisol [Mass/volume] in Serum or Plasma', units: ['ug/dL', 'nmol/L'], names: ['Kortyzol', 'Kortyzol rano'] },
   { key: 'psa', pl: 'PSA całkowity', loinc: '2857-1', loincDisplay: 'Prostate specific Ag [Mass/volume] in Serum or Plasma', units: ['ng/mL'], names: ['PSA', 'PSA całkowity', 'tPSA', 'PSA całk'] },
+  { key: 'testosterone', pl: 'Testosteron całkowity', loinc: '2986-8', loincDisplay: 'Testosterone [Mass/volume] in Serum or Plasma', units: ['ng/dL', 'nmol/L', 'ng/mL'], names: ['Testosteron', 'Testosteron całkowity', 'Testosterone', 'TESTO'] },
+  { key: 'shbg', pl: 'SHBG', loinc: '13967-5', loincDisplay: 'Sex hormone binding globulin [Moles/volume] in Serum or Plasma', units: ['nmol/L'], names: ['SHBG', 'Globulina wiążąca hormony płciowe'] },
+  { key: 'estradiol', pl: 'Estradiol', loinc: '2243-4', loincDisplay: 'Estradiol (E2) [Mass/volume] in Serum or Plasma', units: ['pg/mL', 'pmol/L'], names: ['Estradiol', 'E2', 'Estradiol E2'] },
+  { key: 'lh', pl: 'LH', loinc: '10501-5', loincDisplay: 'Lutropin [Units/volume] in Serum or Plasma', units: ['m[IU]/mL', '[IU]/L'], names: ['LH', 'Lutropina', 'Hormon luteinizujący'] },
+  { key: 'fsh', pl: 'FSH', loinc: '15067-2', loincDisplay: 'Follitropin [Units/volume] in Serum or Plasma', units: ['m[IU]/mL', '[IU]/L'], names: ['FSH', 'Folitropina', 'Hormon folikulotropowy'] },
+  { key: 'prolactin', pl: 'Prolaktyna', loinc: '2842-3', loincDisplay: 'Prolactin [Mass/volume] in Serum or Plasma', units: ['ng/mL', 'u[IU]/mL'], names: ['Prolaktyna', 'PRL', 'Prolactin'] },
+  { key: 'dheas', pl: 'DHEA-S', loinc: '2191-5', loincDisplay: 'Dehydroepiandrosterone sulfate [Mass/volume] in Serum or Plasma', units: ['ug/dL', 'umol/L'], names: ['DHEA-S', 'DHEAS', 'Siarczan dehydroepiandrosteronu'] },
+  // markery lipidowe i metaboliczne rozszerzone
+  { key: 'homocysteine', pl: 'Homocysteina', loinc: '13965-9', loincDisplay: 'Homocysteine [Moles/volume] in Serum or Plasma', units: ['umol/L'], names: ['Homocysteina', 'Homocysteine', 'HCY'] },
+  { key: 'apob', pl: 'Apolipoproteina B', loinc: '1884-6', loincDisplay: 'Apolipoprotein B [Mass/volume] in Serum or Plasma', units: ['mg/dL', 'g/L'], names: ['Apolipoproteina B', 'ApoB', 'Apo B'] },
+  { key: 'lpa', pl: 'Lipoproteina (a)', loinc: '10835-7', loincDisplay: 'Lipoprotein (a) [Mass/volume] in Serum or Plasma', units: ['mg/dL'], names: ['Lipoproteina (a)', 'Lipoproteina a', 'Lp(a)'] },
   // witaminy
   { key: 'vitd', pl: 'Witamina D (25-OH)', loinc: '62292-8', loincDisplay: '25-Hydroxyvitamin D2+25-Hydroxyvitamin D3 [Mass/volume] in Serum or Plasma', units: ['ng/mL', 'nmol/L'], names: ['Witamina D', 'Witamina D 25-OH', '25-OH witamina D', '25(OH)D', 'Witamina D3 25-OH', '25-OH-D'] },
   { key: 'b12', pl: 'Witamina B12', loinc: '2132-9', loincDisplay: 'Cobalamin (Vitamin B12) [Mass/volume] in Serum or Plasma', units: ['pg/mL', 'pmol/L'], names: ['Witamina B12', 'B12', 'Kobalamina'] },

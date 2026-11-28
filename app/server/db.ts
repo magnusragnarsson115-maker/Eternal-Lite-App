@@ -988,6 +988,102 @@ const MIGRATIONS: string[] = [
   );
   CREATE INDEX aesthetic_complication_org ON aesthetic_complication(org_id, status);
   `,
+  // 19 — runda 6: programy monitorowania (cykliczne badania i kontrole zatwierdzone przez lekarza), API partnerów
+  // (klienci OAuth 2.0 client credentials, tokeny dostępu, webhooki z dziennikiem doręczeń)
+  `
+  CREATE TABLE monitoring_program (
+    id TEXT PRIMARY KEY,
+    org_id TEXT NOT NULL,
+    template_id TEXT,
+    template_version TEXT,
+    name TEXT NOT NULL,
+    consult_months INTEGER,
+    tests TEXT NOT NULL,
+    note TEXT,
+    status TEXT NOT NULL,
+    content_hash TEXT NOT NULL,
+    approved_hash TEXT,
+    approved_by TEXT,
+    approved_name TEXT,
+    approved_pwz TEXT,
+    approved_at TEXT,
+    created_by TEXT,
+    created_at TEXT NOT NULL,
+    updated_at TEXT NOT NULL
+  );
+  CREATE INDEX monitoring_program_org ON monitoring_program(org_id, status);
+  CREATE TABLE program_enrollment (
+    id TEXT PRIMARY KEY,
+    org_id TEXT NOT NULL,
+    program_id TEXT NOT NULL REFERENCES monitoring_program(id),
+    patient_ref TEXT NOT NULL,
+    start_on TEXT NOT NULL,
+    status TEXT NOT NULL,
+    note TEXT,
+    enrolled_by TEXT,
+    ended_at TEXT,
+    ended_by TEXT,
+    last_reminded_at TEXT,
+    created_at TEXT NOT NULL,
+    updated_at TEXT NOT NULL
+  );
+  CREATE INDEX program_enrollment_org ON program_enrollment(org_id, status);
+  CREATE INDEX program_enrollment_patient ON program_enrollment(patient_ref, status);
+  CREATE TABLE api_client (
+    id TEXT PRIMARY KEY,
+    org_id TEXT NOT NULL,
+    name TEXT NOT NULL,
+    client_id TEXT NOT NULL UNIQUE,
+    secret_hash TEXT NOT NULL,
+    secret_hint TEXT NOT NULL,
+    scopes TEXT NOT NULL,
+    status TEXT NOT NULL,
+    contact TEXT,
+    purpose TEXT,
+    created_by TEXT,
+    created_at TEXT NOT NULL,
+    rotated_at TEXT,
+    revoked_at TEXT,
+    last_used_at TEXT
+  );
+  CREATE INDEX api_client_org ON api_client(org_id, status);
+  CREATE TABLE api_token (
+    token_hash TEXT PRIMARY KEY,
+    client_id TEXT NOT NULL REFERENCES api_client(id) ON DELETE CASCADE,
+    scopes TEXT NOT NULL,
+    expires_at TEXT NOT NULL,
+    created_at TEXT NOT NULL
+  );
+  CREATE INDEX api_token_client ON api_token(client_id);
+  CREATE TABLE api_webhook (
+    id TEXT PRIMARY KEY,
+    org_id TEXT NOT NULL,
+    client_id TEXT NOT NULL REFERENCES api_client(id) ON DELETE CASCADE,
+    url TEXT NOT NULL,
+    events TEXT NOT NULL,
+    secret TEXT NOT NULL,
+    status TEXT NOT NULL,
+    created_by TEXT,
+    created_at TEXT NOT NULL,
+    updated_at TEXT NOT NULL
+  );
+  CREATE INDEX api_webhook_org ON api_webhook(org_id, status);
+  CREATE TABLE webhook_delivery (
+    id TEXT PRIMARY KEY,
+    webhook_id TEXT NOT NULL REFERENCES api_webhook(id) ON DELETE CASCADE,
+    event TEXT NOT NULL,
+    payload TEXT NOT NULL,
+    status TEXT NOT NULL,
+    attempts INTEGER NOT NULL DEFAULT 0,
+    next_attempt_at TEXT,
+    last_status INTEGER,
+    last_error TEXT,
+    created_at TEXT NOT NULL,
+    delivered_at TEXT
+  );
+  CREATE INDEX webhook_delivery_due ON webhook_delivery(status, next_attempt_at);
+  CREATE INDEX webhook_delivery_hook ON webhook_delivery(webhook_id, created_at);
+  `,
 ];
 
 export type Db = DatabaseSync;

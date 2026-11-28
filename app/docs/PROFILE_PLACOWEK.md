@@ -24,6 +24,12 @@ Zasady:
 | **Zdrowie psychiczne** | — | wywiad psychiatryczny bez punktacji, numery pomocy, dzienniki | notatki z psychoterapii z węższym dostępem (do czasu wdrożenia — bez nagrywania sesji) |
 | **Stomatologia (częściowy)** | — | usługi, RTG jako dokument, zdjęcia, przypomnienia | diagram zębów (odontogram), plan leczenia z kosztorysem, RVG/DICOM, limity NFZ |
 | **Medycyna pracy (częściowy)** | — | usługi badań, skierowanie od pracodawcy jako wymagany dokument | orzeczenia z datą ważności, umowy z pracodawcami, portal pracodawcy |
+| **Endokrynologia i choroby metaboliczne** | — (moduł D14) | usługi konsultacji i kontroli (także teleporady), projekty programów „Monitorowanie tarczycy”, „Monitorowanie metaboliczne”, „Kontrola hormonalna mężczyzn”; biomarkery z wielu laboratoriów; lista zaległych badań | zamawianie badań w laboratoriach (umowy), dobór dawek i ocena wyników (MDR), integracja CGM bez umów producentów |
+| **Longevity i profilaktyka** | — (moduł D14) | konsultacja startowa, omówienie panelu, kontrole, dietetyk; projekty „Profilaktyka dorosłych — panel roczny” i „Longevity — panel rozszerzony”; dane z zegarków | „wiek biologiczny”, wskaźniki ryzyka, protokół wyliczany przez aplikację (MDR, AI Act); płatności i abonamenty; zamawianie badań przez API |
+| **Medycyna sportowa** | — (moduł D14) | badanie lekarza medycyny sportowej, omówienie panelu, fizjoterapia; projekt „Medycyna sportowa — panel okresowy”; plan rehabilitacji | orzeczenia o zdolności do uprawiania sportu, testy wydolnościowe z urządzeń |
+
+Programy z profilu powstają jako **projekty** — lekarz placówki dostosowuje listę badań i odstępy, a potem zatwierdza
+program (imię i nazwisko, numer PWZ, skrót treści). Dopiero zatwierdzony program przyjmuje pacjentów.
 
 ## POZ — szczegóły
 

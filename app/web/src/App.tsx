@@ -37,6 +37,8 @@ const SchedulePage = lazy(() => import('./staff/OrgPages').then((m) => ({ defaul
 const OutboxPage = lazy(() => import('./staff/OrgPages').then((m) => ({ default: m.OutboxPage })));
 const AdminPage = lazy(() => import('./staff/OrgPages').then((m) => ({ default: m.AdminPage })));
 const PozPage = lazy(() => import('./staff/PozPages').then((m) => ({ default: m.PozPage })));
+const ProgramsPage = lazy(() => import('./staff/ProgramPages').then((m) => ({ default: m.ProgramsPage })));
+const MyProgramsPage = lazy(() => import('./patient/ProgramPages').then((m) => ({ default: m.MyProgramsPage })));
 const AestheticPage = lazy(() => import('./staff/AestheticPages').then((m) => ({ default: m.AestheticPage })));
 const MyPozPage = lazy(() => import('./patient/ClinicProfilePages').then((m) => ({ default: m.MyPozPage })));
 const MyProceduresPage = lazy(() => import('./patient/ClinicProfilePages').then((m) => ({ default: m.MyProceduresPage })));
@@ -116,6 +118,7 @@ export function App() {
         <Route path="organizacja" element={<AdminOnly><OrgManagePage /></AdminOnly>} />
         <Route path="konto" element={<StaffAccountPage />} />
         <Route path="poz" element={<PozPage />} />
+        <Route path="programy" element={<ProgramsPage />} />
         <Route path="zabiegi" element={<AestheticPage />} />
         <Route path="*" element={<Navigate to="/panel" replace />} />
       </Route>
@@ -156,6 +159,7 @@ export function App() {
         <Route path="wywiad/:id" element={<InterviewChatPage />} />
         <Route path="eternal-id" element={<EternalIdPage />} />
         <Route path="moja-poz" element={<MyPozPage />} />
+        <Route path="moje-programy" element={<MyProgramsPage />} />
         <Route path="moje-zabiegi" element={<MyProceduresPage />} />
         <Route path="profilaktyka" element={<PreventivePage />} />
         <Route path="apteki" element={<PharmaciesPage />} />

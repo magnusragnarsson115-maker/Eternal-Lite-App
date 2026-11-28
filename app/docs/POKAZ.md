@@ -20,9 +20,16 @@ otwierają się w oknie na stronie, wideo nie działa. Przykładową rozmowę Sc
 po najważniejszych ekranach: kolejka lekarza, Medical Snapshot z pochodzeniem wyników, oś czasu i „Co się zmieniło”,
 Scribe z transkrypcją i notatką w 11 sekcjach, „Moje zdrowie” z avatarem 3D, wywiad czatowy, Eternal ID, integracje
 przez API. „Pokaż” przełącza konto pokazowe i otwiera ekran bez logowania. Zakładka **„Wszystkie moduły”** w przewodniku
-wymienia każdy moduł aplikacji (32 z rejestru, profile placówek, administracja) z krótkim opisem i przyciskami „Otwórz”,
+wymienia każdy moduł aplikacji (moduły z rejestru, profile placówek, administracja) z krótkim opisem i przyciskami „Otwórz”,
 „Panel” albo „Pacjent”, które otwierają ekran modułu na właściwym koncie pokazowym. Karty pacjenta, „Moje zdrowie” i
 administracja przyjmują `?tab=` (np. `/panel/pacjenci/<id>?tab=timeline`, `/panel/admin?tab=integrations`).
+
+**Runda 6** (podobieństwa do konkurencji i partnerów, bez funkcji wymagających certyfikacji — [`KONKURENCJA_I_PARTNERZY.md`](KONKURENCJA_I_PARTNERZY.md)):
+karta Anny Kowalskiej → zakładki **„Program”** (program „Profilaktyka dorosłych” zatwierdzony przez lekarkę, terminy z dat
+wyników) i **„Biomarkery”** (wyniki z dwóch fikcyjnych laboratoriów z zakresami z ich dokumentów); menu **„Programy
+badań”** (lista zaległości dla rejestracji, projekty programów do zatwierdzenia); u pacjentki **„Moje programy badań”**;
+administracja → **„API dla partnerów”** (OAuth 2.0, FHIR R4, webhooki — [`API_PARTNEROW.md`](API_PARTNEROW.md)) i **„Karta
+dla nabywcy AI”** ([`NABYWCA_AI.md`](NABYWCA_AI.md)). Medplum jako magazyn danych: `./deploy/eternal.sh install --fhir medplum`.
 
 **Profile placówek** ([`PROFILE_PLACOWEK.md`](PROFILE_PLACOWEK.md)): Centrum Medyczne Eternal działa w profilu POZ, a druga,
 fikcyjna placówka — Klinika Medycyny Estetycznej Aurora — w profilu „Medycyna estetyczna”. Konta: lekarka

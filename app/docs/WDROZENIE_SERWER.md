@@ -125,9 +125,33 @@ iPhone: TestFlight (konto Apple Developer). Szczegóły: [`POKAZ.md`](POKAZ.md#4
 | `./deploy/eternal.sh reset-demo` | dane pokazowe od nowa (tylko tryb pokazowy; certyfikaty zostają) |
 | `./deploy/eternal.sh create-admin <email> "Imię"` | kolejne konto administratora z losowym hasłem |
 | `./deploy/eternal.sh update` | kopia, nowa wersja kodu (`git pull` albo rozpakowana nowa paczka), przebudowa |
+| `./deploy/eternal.sh medplum-password` | (Medplum) ponowna zmiana domyślnego hasła administratora Medplum |
 
 Kopie zawierają dane osobowe: ustaw `BACKUP_PASSPHRASE`, przenoś je poza serwer (np. `scp` albo magazyn w UE)
 i raz w kwartale sprawdź odtworzenie (`restore`). Rotacja: `BACKUP_RETENTION_DAYS` (domyślnie 35 dni).
+
+### Medplum zamiast wbudowanego magazynu FHIR
+
+Dane kliniczne (FHIR R4) mogą leżeć w [Medplum](https://www.medplum.com/docs/self-hosting/running-full-medplum-stack-in-docker)
+(otwarty serwer FHIR, Apache-2.0) na tym samym serwerze:
+
+```bash
+./deploy/eternal.sh install --domain twoja.domena.pl --mode pilotaz --fhir medplum
+```
+
+Instalator dopisuje `docker-compose.medplum.yml` do `COMPOSE_FILE`, losuje hasła bazy i Redis, uruchamia Medplum
+(pierwszy start do kilku minut), zakłada projekt „Eternal” i klienta API (OAuth 2.0 client credentials) i zmienia
+domyślne hasło administratora Medplum (`MEDPLUM_ADMIN_PASSWORD` w `.env`). Gdy zmiana hasła się nie uda (Medplum
+sprawdza hasła w HIBP i potrzebuje ruchu wychodzącego), ponów: `./deploy/eternal.sh medplum-password`.
+
+- Wersje sprawdzone z Eternal: medplum-server 5.2.18, PostgreSQL 16, Valkey 8.1.11 (dane pokazowe i testy e2e).
+- PostgreSQL i Redis są w sieci wewnętrznej bez dostępu do internetu; serwer Medplum nie ma portów przychodzących.
+- Limit punktów FHIR na minutę podniesiony do 500 000 (`MEDPLUM_FHIR_QUOTA`); Eternal ponawia zapytanie po 429.
+- Dane techniczne (konta, dziennik, kolejki, programy, klienci API) zostają w SQLite Eternal.
+- `backup` zapisuje dodatkowo `eternal-<czas>-medplum.dump` (pg_dump, format własny) i pliki binarne Medplum.
+  Odtworzenie bazy Medplum: `docker compose exec -T medplum-postgres pg_restore -U medplum -d medplum --clean < plik.dump`
+  (przy zatrzymanym `medplum-server`), potem `./deploy/eternal.sh restore <kopia Eternal>`.
+- Zmiana magazynu przy istniejących danych nie jest automatyczna — instalator odmawia (migracja przez eksport FHIR).
 
 ## 7. Przed prawdziwymi danymi pacjentów
 

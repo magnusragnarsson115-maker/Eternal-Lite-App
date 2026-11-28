@@ -50,7 +50,7 @@ export function PatientShell() {
     refetchInterval: 120_000,
   });
   // profile placówek pacjenta (POZ, medycyna estetyczna) — dodatkowe pozycje menu
-  const clinics = useQuery({ queryKey: ['me-clinics'], queryFn: () => get<{ features: string[] }>('/api/me/clinics'), enabled: authed, staleTime: 300_000 });
+  const clinics = useQuery({ queryKey: ['me-clinics'], queryFn: () => get<{ features: string[]; programs?: number }>('/api/me/clinics'), enabled: authed, staleTime: 300_000 });
   const feat = (f: string) => !!clinics.data?.features.includes(f);
   // link z powiadomienia dla opiekuna (…?profile=<id>) otwiera właściwy profil
   const linkProfile = new URLSearchParams(location.search).get('profile');
@@ -117,6 +117,7 @@ export function PatientShell() {
             <NavItem to="/" end icon={<Home size={20} />} label={t('Start')} />
             <NavItem to="/moje-zdrowie" icon={<Sparkles size={20} />} label={t('Moje zdrowie')} />
             {feat('poz') && <NavItem to="/moja-poz" icon={<HeartHandshake size={20} />} label={t('Moja POZ')} />}
+            {(clinics.data?.programs ?? 0) > 0 && <NavItem to="/moje-programy" icon={<ClipboardList size={20} />} label={t('Moje programy badań')} />}
             {feat('aesthetic') && <NavItem to="/moje-zabiegi" icon={<SyringeIcon size={20} />} label={t('Moje zabiegi')} />}
             <NavItem to="/wizyty" icon={<CalendarDays size={20} />} label={t('Wizyty')} />
             <NavItem to="/kalendarz" icon={<CalendarRange size={20} />} label={t('Kalendarz zdrowia')} />
@@ -193,11 +194,12 @@ export function MorePage() {
   const { t } = useI18n();
   const { me, config, logout, profile } = useSession();
   const own = (x: [string, ReactNode, string]) => (profile ? [] : [x]);
-  const clinics = useQuery({ queryKey: ['me-clinics'], queryFn: () => get<{ features: string[] }>('/api/me/clinics'), staleTime: 300_000 });
+  const clinics = useQuery({ queryKey: ['me-clinics'], queryFn: () => get<{ features: string[]; programs?: number }>('/api/me/clinics'), staleTime: 300_000 });
   const feat = (f: string, x: [string, ReactNode, string]) => (clinics.data?.features.includes(f) ? [x] : []);
   const items: [string, ReactNode, string][] = [
     ['/moje-zdrowie', <Sparkles size={20} key="mz" />, t('Moje zdrowie')],
     ...feat('poz', ['/moja-poz', <HeartHandshake size={20} key="poz" />, t('Moja POZ')]),
+    ...((clinics.data?.programs ?? 0) > 0 ? ([['/moje-programy', <ClipboardList size={20} key="prog" />, t('Moje programy badań')]] as [string, ReactNode, string][]) : []),
     ...feat('aesthetic', ['/moje-zabiegi', <SyringeIcon size={20} key="zab" />, t('Moje zabiegi')]),
     ['/wywiad', <MessageCircleQuestion size={20} key="wy" />, t('Wywiad przed wizytą')],
     ...own(['/eternal-id', <Fingerprint size={20} key="ei" />, t('Eternal ID')]),

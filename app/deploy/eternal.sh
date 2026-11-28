@@ -155,6 +155,76 @@ guard_data_for_mode() {
   esac
 }
 
+# Zmiana magazynu FHIR przy istniejących danych zostawiłaby je w starym magazynie — migracja nie jest automatyczna.
+guard_fhir_switch() {
+  local want=$1 have kind
+  have="$(env_get FHIR_BACKEND)"
+  [ -n "$have" ] || have=local
+  [ "$want" != "$have" ] || return 0
+  kind="$(data_kind)"
+  case "$kind" in
+    empty) return 0 ;;
+    demo) die "Instancja ma dane pokazowe w magazynie „$have”. Zmiana na „$want”: najpierw ./deploy/eternal.sh reset-demo albo instalacja w osobnym katalogu." ;;
+    *) die "Instancja ma dane w magazynie „$have”. Zmiana na „$want” wymaga migracji danych (eksport FHIR → import) — instalator tego nie robi." ;;
+  esac
+}
+
+# Medplum na tym samym serwerze: start bazy i serwera, projekt „Eternal”, klient API, losowe hasło administratora.
+medplum_setup() { # medplum_setup <build 0|1>
+  say "Uruchamiam Medplum (pierwszy start zakłada bazę — do kilku minut)…"
+  [ "$1" != 1 ] || dc build eternal
+  dc up -d medplum-server >/dev/null
+  local out k v
+  out="$(dc run --rm --no-deps -T -v "$APP_DIR/deploy:/setup:ro" --entrypoint node eternal /setup/medplum-setup.mjs http://medplum-server:8103/)" ||
+    die "Konfiguracja Medplum nie powiodła się (logi: ./deploy/eternal.sh logs medplum-server)."
+  while IFS='=' read -r k v; do
+    case "$k" in MEDPLUM_PROJECT_ID | MEDPLUM_CLIENT_ID | MEDPLUM_CLIENT_SECRET | MEDPLUM_ADMIN_PASSWORD) env_set "$k" "$v" ;; esac
+  done <<<"$out"
+  [ -n "$(env_get MEDPLUM_CLIENT_ID)" ] || die "Medplum nie zwrócił klienta API."
+  ok "Medplum: projekt „Eternal” i klient API utworzone (dane logowania w .env)."
+  [ -n "$(env_get MEDPLUM_ADMIN_PASSWORD)" ] || warn "Hasło administratora Medplum nadal domyślne — ponów: ./deploy/eternal.sh medplum-password"
+}
+
+cmd_medplum_password() {
+  need_docker; need_env
+  [ "$(env_get FHIR_BACKEND)" = medplum ] || die "Ta instancja nie używa Medplum (FHIR_BACKEND w .env)."
+  local out k v
+  out="$(dc run --rm --no-deps -T -v "$APP_DIR/deploy:/setup:ro" --entrypoint node eternal /setup/medplum-setup.mjs --password-only http://medplum-server:8103/)" ||
+    die "Nie udało się zmienić hasła (serwer Medplum potrzebuje dostępu do api.pwnedpasswords.com)."
+  while IFS='=' read -r k v; do [ "$k" != MEDPLUM_ADMIN_PASSWORD ] || env_set "$k" "$v"; done <<<"$out"
+  ok "Nowe hasło administratora Medplum zapisane w .env (MEDPLUM_ADMIN_PASSWORD)."
+}
+
+# Kopia bazy Medplum (pg_dump) i plików binarnych obok kopii Eternal.
+backup_medplum() { # backup_medplum <znacznik czasu>
+  [ "$(env_get FHIR_BACKEND)" = medplum ] || return 0
+  local ts=$1 dump bin tmp
+  dump="$BACKUP_DIR/eternal-$ts-medplum.dump"
+  bin="$BACKUP_DIR/eternal-$ts-medplum-binary.tar.gz"
+  dc exec -T medplum-postgres pg_dump -U medplum -d medplum -Fc >"$dump" || die "pg_dump bazy Medplum nie powiódł się."
+  tmp="$(mktemp -d)"
+  dc cp medplum-server:/usr/src/medplum/binary "$tmp/binary" >/dev/null 2>&1 || mkdir -p "$tmp/binary"
+  tar czf "$bin" -C "$tmp" binary
+  rm -rf "$tmp"
+  protect_file "$dump" >/dev/null
+  protect_file "$bin" >/dev/null
+  ok "Kopia Medplum: baza (pg_dump) i pliki binarne w $BACKUP_DIR (eternal-$ts-medplum*)."
+}
+
+# Szyfrowanie kopii, gdy BACKUP_PASSPHRASE jest ustawione; wypisuje ścieżkę wynikowego pliku.
+protect_file() {
+  local file=$1 pass
+  pass="${BACKUP_PASSPHRASE:-$(env_get BACKUP_PASSPHRASE)}"
+  if [ -n "$pass" ] && command -v openssl >/dev/null 2>&1; then
+    if ETERNAL_BACKUP_PASS="$pass" openssl enc -aes-256-cbc -pbkdf2 -salt -in "$file" -out "$file.enc" -pass env:ETERNAL_BACKUP_PASS; then
+      rm -f "$file"
+      file="$file.enc"
+    fi
+  fi
+  chmod 600 "$file"
+  printf '%s\n' "$file"
+}
+
 install_cron() {
   [ "$(id -u)" = 0 ] && [ -d /etc/cron.d ] || return 0
   printf '# Eternal — codzienna kopia zapasowa (rotacja wg BACKUP_RETENTION_DAYS w .env)\n17 3 * * * root %s backup >>/var/log/eternal-backup.log 2>&1\n' "$APP_DIR/deploy/eternal.sh" >/etc/cron.d/eternal-backup
@@ -184,7 +254,7 @@ print_access() {
 # --- polecenia ----------------------------------------------------------------------------------
 
 cmd_install() {
-  local domain='' mode='' admin_email='' admin_name='' clinic='' smtp='' build=1
+  local domain='' mode='' admin_email='' admin_name='' clinic='' smtp='' build=1 fhir=''
   while [ $# -gt 0 ]; do
     case "$1" in
       --domain) domain=$2; shift 2 ;;
@@ -193,6 +263,7 @@ cmd_install() {
       --admin-name) admin_name=$2; shift 2 ;;
       --clinic) clinic=$2; shift 2 ;;
       --smtp-url) smtp=$2; shift 2 ;;
+      --fhir) fhir=$2; shift 2 ;;
       --no-build) build=0; shift ;;
       *) die "Nieznana opcja: $1 (zobacz: ./deploy/eternal.sh help)" ;;
     esac
@@ -233,6 +304,11 @@ cmd_install() {
   # przed jakąkolwiek zmianą .env — odmowa zostawia instancję dokładnie w poprzednim stanie
   guard_data_for_mode "$mode"
 
+  # magazyn danych klinicznych: wbudowany (SQLite w wolumenie) albo Medplum na tym samym serwerze
+  [ -n "$fhir" ] || fhir="$(env_get FHIR_BACKEND)"
+  case "${fhir:-local}" in local | medplum) fhir=${fhir:-local} ;; *) die "--fhir: local albo medplum (zewnętrzny serwer FHIR ustawiasz ręcznie w .env)" ;; esac
+  guard_fhir_switch "$fhir"
+
   env_set COMPOSE_PROJECT_NAME "$(env_get COMPOSE_PROJECT_NAME | grep . || echo eternal)"
   env_set ETERNAL_DOMAIN "$domain"
   env_set PUBLIC_URL "https://$domain"
@@ -245,14 +321,24 @@ cmd_install() {
   case "$(env_get JITSI_DOMAIN)" in '' | *twoja-placowka.pl) env_set JITSI_DOMAIN meet.jit.si ;; esac
   [ -z "$smtp" ] || env_set SMTP_URL "$smtp"
 
+  local extra=''
+  if [ "$fhir" = medplum ]; then
+    extra=':docker-compose.medplum.yml'
+    env_set FHIR_BACKEND medplum
+    [ -n "$(env_get MEDPLUM_DB_PASSWORD)" ] || env_set MEDPLUM_DB_PASSWORD "$(random_secret 32)"
+    [ -n "$(env_get MEDPLUM_REDIS_PASSWORD)" ] || env_set MEDPLUM_REDIS_PASSWORD "$(random_secret 32)"
+  else
+    env_set FHIR_BACKEND local
+  fi
+
   if [ "$mode" = pokaz ]; then
-    env_set COMPOSE_FILE docker-compose.yml:docker-compose.demo.yml
+    env_set COMPOSE_FILE "docker-compose.yml:docker-compose.demo.yml$extra"
     env_set DEMO_MODE true
     env_set DEMO_SEED_ON_START true
     case "$(env_get AI_PROVIDER)" in '' | none) env_set AI_PROVIDER demo ;; esac
     if [ -n "$(env_get SMTP_URL)" ]; then env_set REQUIRE_EMAIL_VERIFICATION true; else env_set REQUIRE_EMAIL_VERIFICATION false; fi
   else
-    env_set COMPOSE_FILE docker-compose.yml
+    env_set COMPOSE_FILE "docker-compose.yml$extra"
     env_set DEMO_MODE false
     env_set DEMO_SEED_ON_START false
     [ "$(env_get AI_PROVIDER)" != demo ] || env_set AI_PROVIDER none
@@ -261,9 +347,10 @@ cmd_install() {
       warn "Pilotaż bez SMTP_URL: pacjenci nie potwierdzą adresu e-mail i nie zresetują hasła. Wpisz SMTP_URL w .env i wykonaj: ./deploy/eternal.sh restart"
     fi
   fi
-  ok "Konfiguracja zapisana w .env (tryb: $mode, adres: https://$domain)."
+  ok "Konfiguracja zapisana w .env (tryb: $mode, dane FHIR: $fhir, adres: https://$domain)."
 
   open_firewall
+  if [ "$fhir" = medplum ] && [ -z "$(env_get MEDPLUM_CLIENT_ID)" ]; then medplum_setup "$build"; fi
   say ""
   if [ "$build" = 1 ]; then
     say "Buduję obraz aplikacji (pierwszy raz kilka minut; serwer potrzebuje min. 2 GB RAM)…"
@@ -326,7 +413,7 @@ cmd_backup() {
   [ -n "$(app_cid)" ] || die "Aplikacja nie działa — uruchom: ./deploy/eternal.sh start"
   mkdir -p "$BACKUP_DIR"
   chmod 700 "$BACKUP_DIR"
-  local ts file pass
+  local ts file
   ts="$(date +%Y%m%d-%H%M%S)"
   file="$BACKUP_DIR/eternal-$ts.tar.gz"
   # spójna kopia bazy (VACUUM INTO) + pliki z katalogu danych (dokumenty, klucze), bez roboczych plików SQLite
@@ -339,17 +426,11 @@ cmd_backup() {
     rm -rf /data/.backup-tmp'
   dc cp "eternal:/tmp/eternal-backup.tar.gz" "$file" >/dev/null 2>&1 || die "Nie udało się skopiować kopii z kontenera."
   in_app rm -f /tmp/eternal-backup.tar.gz
-  pass="${BACKUP_PASSPHRASE:-$(env_get BACKUP_PASSPHRASE)}"
-  if [ -n "$pass" ] && command -v openssl >/dev/null 2>&1; then
-    if ETERNAL_BACKUP_PASS="$pass" openssl enc -aes-256-cbc -pbkdf2 -salt -in "$file" -out "$file.enc" -pass env:ETERNAL_BACKUP_PASS; then
-      rm -f "$file"
-      file="$file.enc"
-    fi
-  fi
-  chmod 600 "$file"
+  file="$(protect_file "$file")"
+  backup_medplum "$ts"
   local keep
   keep="$(env_get BACKUP_RETENTION_DAYS)"
-  find "$BACKUP_DIR" -maxdepth 1 -name 'eternal-*.tar.gz*' -mtime +"${keep:-35}" -delete 2>/dev/null || true
+  find "$BACKUP_DIR" -maxdepth 1 \( -name 'eternal-*.tar.gz*' -o -name 'eternal-*-medplum.dump*' \) -mtime +"${keep:-35}" -delete 2>/dev/null || true
   ok "Kopia zapasowa: $file ($(du -h "$file" | cut -f1)). Zawiera dane osobowe — przechowuj zaszyfrowaną i poza serwerem."
 }
 
@@ -417,6 +498,7 @@ Eternal — obsługa serwera (katalog: $APP_DIR)
       --clinic "Nazwa"      (pilotaż) nazwa placówki
       --admin-email E       (pilotaż) pierwszy administrator, --admin-name "Imię Nazwisko"
       --smtp-url URL        serwer poczty, np. smtps://login:haslo@smtp.dostawca.pl:465
+      --fhir local|medplum  magazyn danych FHIR: wbudowany (domyślnie) albo Medplum na tym serwerze
       --no-build            użyj gotowego obrazu (ETERNAL_IMAGE w .env) zamiast budować
       --yes                 bez pytań (wartości domyślne; działa też z restore i reset-demo)
   start | stop | restart    uruchomienie | zatrzymanie | ponowne uruchomienie z nowym .env
@@ -428,6 +510,7 @@ Eternal — obsługa serwera (katalog: $APP_DIR)
   restore <plik>            odtworzenie danych z kopii
   reset-demo                dane pokazowe od nowa (tylko tryb pokaz)
   update                    kopia + git pull + przebudowa
+  medplum-password          (Medplum) ponowna zmiana domyślnego hasła administratora Medplum
 EOF
 }
 
@@ -451,6 +534,7 @@ main() {
     restore) cmd_restore "$@" ;;
     reset-demo) cmd_reset_demo ;;
     update) cmd_update ;;
+    medplum-password) cmd_medplum_password ;;
     help | -h | --help) usage ;;
     *) usage; exit 1 ;;
   esac
