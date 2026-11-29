@@ -1,0 +1,77 @@
+/* Strona projektu (/strona) i wejścia aplikacji — korzysta ze zmiennych motywu z styles.css (jasny i ciemny). */
+.site { min-height: 100vh; display: flex; flex-direction: column; background: var(--bg); color: var(--ink); }
+.site-banner { background: var(--info-soft); color: var(--info); text-align: center; font-size: 0.86rem; padding: 6px 16px; }
+.site-banner.warn { background: var(--warning-soft); color: var(--warning); }
+.site-head {
+  position: sticky; top: 0; z-index: 20; display: flex; align-items: center; gap: 16px; padding: 10px 24px;
+  background: color-mix(in srgb, var(--surface) 92%, transparent); border-bottom: 1px solid var(--border); backdrop-filter: blur(8px);
+}
+.site-brand { display: inline-flex; align-items: center; gap: 10px; font-weight: 750; font-size: 1.15rem; color: var(--ink); text-decoration: none; }
+.site-nav { display: flex; gap: 4px; flex: 1; overflow-x: auto; scrollbar-width: none; }
+.site-nav a { padding: 8px 10px; border-radius: 8px; color: var(--ink-2); text-decoration: none; white-space: nowrap; font-size: 0.94rem; }
+.site-nav a:hover { background: var(--surface-3); }
+.site-nav a.active { color: var(--primary); background: var(--primary-soft); font-weight: 600; }
+.site-actions { display: flex; gap: 8px; align-items: center; }
+.site-main { flex: 1; width: 100%; max-width: 1120px; margin: 0 auto; padding: 32px 24px 48px; }
+.site-stack { display: flex; flex-direction: column; gap: 20px; }
+.site-stack h1 { font-size: clamp(1.6rem, 3.4vw, 2.3rem); line-height: 1.15; margin: 0; }
+.site-stack h2 { font-size: 1.25rem; margin: 0 0 8px; display: flex; align-items: center; gap: 8px; }
+.site .lead { font-size: 1.08rem; color: var(--ink-2); max-width: 68ch; margin: 0; }
+.site-hero { padding: 28px 0 8px; display: flex; flex-direction: column; gap: 16px; }
+.site-hero h1 { max-width: 22ch; }
+.site-card { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); padding: 20px; box-shadow: var(--shadow-sm); }
+.site-card h3 { margin: 6px 0; }
+.site-grid-3 { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; }
+.site-grid-2 { display: grid; grid-template-columns: minmax(0, 3fr) minmax(0, 2fr); gap: 16px; align-items: start; }
+.site-app { display: flex; flex-direction: column; gap: 6px; align-items: flex-start; border-top: 4px solid var(--app-color, var(--primary)); }
+.site-app img { border-radius: 16px; }
+.site-app.pacjent { --app-color: #6b46c1; }
+.site-app.placowka { --app-color: #0e6f78; }
+.site-app.lekarz { --app-color: #1e3a6e; }
+.site-check { list-style: none; padding: 0; margin: 8px 0 0; display: flex; flex-direction: column; gap: 6px; }
+.site-check li { display: flex; gap: 8px; align-items: flex-start; }
+.site-check svg { flex: none; margin-top: 3px; color: var(--success); }
+.site-steps { margin: 0; padding-left: 22px; display: flex; flex-direction: column; gap: 10px; }
+.site-code { background: var(--surface-3); border-radius: 8px; padding: 10px 12px; margin: 8px 0 0; overflow-x: auto; font-family: var(--mono); font-size: 0.85rem; white-space: pre; }
+.site-plans { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 14px; }
+.site-plan { display: flex; flex-direction: column; gap: 4px; }
+.site-plan.hl { border: 2px solid var(--primary); }
+.site-price { font-size: 1.45rem; font-weight: 750; margin: 6px 0; }
+.site-calc { display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); gap: 12px; margin-top: 12px; align-items: end; }
+.site-kpis { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 12px; margin: 16px 0 8px; }
+.site-kpis > div { background: var(--surface-2); border: 1px solid var(--border); border-radius: var(--radius-sm); padding: 12px; display: flex; flex-direction: column; gap: 4px; }
+.site-kpis strong { font-size: 1.2rem; font-variant-numeric: tabular-nums; }
+.site .neg { color: var(--danger); }
+.site .pos { color: var(--success); }
+.site .num { text-align: right; font-variant-numeric: tabular-nums; }
+.site-hp { position: absolute; left: -10000px; width: 1px; height: 1px; overflow: hidden; }
+.site-legal { max-width: 78ch; }
+.site-legal section h2 { font-size: 1.08rem; margin-top: 8px; }
+.site-legal p { line-height: 1.6; margin: 0 0 8px; }
+.site-foot { border-top: 1px solid var(--border); background: var(--surface); padding: 28px 24px 20px; }
+.site-foot-grid { max-width: 1120px; margin: 0 auto; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 24px; }
+.site-foot-note { max-width: 1120px; margin: 20px auto 0; }
+.site-links { list-style: none; padding: 0; margin: 6px 0 0; display: flex; flex-direction: column; gap: 4px; }
+.site-nl.compact { gap: 8px; }
+
+/* wejście danej placówki / lekarza */
+.entry { min-height: 100vh; display: grid; place-items: center; padding: 24px 16px; background: linear-gradient(160deg, var(--entry-color, var(--primary)) 0%, var(--bg) 58%); }
+.entry-card { width: 100%; max-width: 440px; background: var(--surface); border-radius: 20px; box-shadow: var(--shadow-lg); padding: 28px 24px; display: flex; flex-direction: column; gap: 14px; }
+.entry-card img { border-radius: 18px; }
+.entry-card h1 { font-size: 1.45rem; margin: 0; }
+.entry.placowka { --entry-color: #0e6f78; }
+.entry.lekarz { --entry-color: #1e3a6e; }
+.entry.pacjent { --entry-color: #6b46c1; }
+.install-banner { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; background: var(--primary-soft); color: var(--primary-soft-ink); border-radius: var(--radius-sm); padding: 10px 12px; font-size: 0.9rem; }
+
+@media (max-width: 860px) {
+  .site-grid-3, .site-grid-2, .site-foot-grid { grid-template-columns: 1fr; }
+  .site-head { flex-wrap: wrap; padding: 10px 16px; }
+  .site-nav { order: 3; flex-basis: 100%; }
+  .site-main { padding: 20px 16px 40px; }
+  .site-foot { padding: 24px 16px 16px; }
+}
+@media print {
+  .site-head, .site-foot, .site-banner { display: none; }
+  .site-main { padding: 0; }
+}

@@ -57,6 +57,19 @@ const PhoneRecordPage = lazy(() => import('./link/LinkPages').then((m) => ({ def
 const SosCardPage = lazy(() => import('./link/LinkPages').then((m) => ({ default: m.SosCardPage })));
 const StaffInviteAcceptPage = lazy(() => import('./link/LinkPages').then((m) => ({ default: m.StaffInviteAcceptPage })));
 const MagicLinkPage = lazy(() => import('./link/LinkPages').then((m) => ({ default: m.MagicLinkPage })));
+const site = () => import('./site/SitePages');
+const SiteLayout = lazy(() => site().then((m) => ({ default: m.SiteLayout })));
+const SiteHomePage = lazy(() => site().then((m) => ({ default: m.SiteHomePage })));
+const SiteAppsPage = lazy(() => site().then((m) => ({ default: m.SiteAppsPage })));
+const SitePricingPage = lazy(() => site().then((m) => ({ default: m.SitePricingPage })));
+const SiteEconomicsPage = lazy(() => site().then((m) => ({ default: m.SiteEconomicsPage })));
+const SiteGuidePage = lazy(() => site().then((m) => ({ default: m.SiteGuidePage })));
+const SiteContactPage = lazy(() => site().then((m) => ({ default: m.SiteContactPage })));
+const SiteNewsletterPage = lazy(() => site().then((m) => ({ default: m.SiteNewsletterPage })));
+const SiteLegalPage = lazy(() => site().then((m) => ({ default: m.SiteLegalPage })));
+const SiteConsentsPage = lazy(() => site().then((m) => ({ default: m.SiteConsentsPage })));
+const ClinicEntryPage = lazy(() => import('./entry/EntryPages').then((m) => ({ default: m.ClinicEntryPage })));
+const DoctorEntryPage = lazy(() => import('./entry/EntryPages').then((m) => ({ default: m.DoctorEntryPage })));
 
 function AdminOnly({ children }: { children: React.ReactElement }) {
   const { me } = useSession();
@@ -66,7 +79,8 @@ function AdminOnly({ children }: { children: React.ReactElement }) {
 /** Kolorystyka paneli (runda 5): panel lekarza pod /panel, panel pacjenta — reszta aplikacji. */
 function usePanelPalette(): void {
   const { pathname } = useLocation();
-  const panel = pathname.startsWith('/panel') ? 'staff' : 'patient';
+  // strona projektu i wejścia placówki/lekarza — kolory marki (bez palety panelu)
+  const panel = pathname.startsWith('/strona') || /^\/(placowka|lekarz)\//.test(pathname) ? 'site' : pathname.startsWith('/panel') ? 'staff' : 'patient';
   useEffect(() => {
     document.documentElement.dataset.panel = panel;
   }, [panel]);
@@ -97,6 +111,22 @@ export function App() {
       <Route path="/id/:token" element={<EternalIdCardPage />} />
       <Route path="/logowanie/link" element={<MagicLinkPage />} />
       <Route path="/moduly" element={<ModuleMapPage />} />
+      <Route path="/placowka/:key" element={<ClinicEntryPage />} />
+      <Route path="/lekarz/:key" element={<DoctorEntryPage />} />
+      <Route path="/strona" element={<SiteLayout />}>
+        <Route index element={<SiteHomePage />} />
+        <Route path="aplikacje" element={<SiteAppsPage />} />
+        <Route path="cennik" element={<SitePricingPage />} />
+        <Route path="ekonomia" element={<SiteEconomicsPage />} />
+        <Route path="instrukcja" element={<SiteGuidePage />} />
+        <Route path="kontakt" element={<SiteContactPage />} />
+        <Route path="newsletter" element={<SiteNewsletterPage />} />
+        <Route path="regulamin" element={<SiteLegalPage id="regulamin" />} />
+        <Route path="prywatnosc" element={<SiteLegalPage id="prywatnosc" />} />
+        <Route path="cookies" element={<SiteLegalPage id="cookies" />} />
+        <Route path="zgody" element={<SiteConsentsPage />} />
+        <Route path="*" element={<Navigate to="/strona" replace />} />
+      </Route>
 
       <Route path="/panel" element={<StaffShell />}>
         <Route index element={<WorkspacePage />} />

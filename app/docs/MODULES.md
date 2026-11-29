@@ -253,6 +253,19 @@ Opis podobieństw do konkurencji i partnerów: [`KONKURENCJA_I_PARTNERZY.md`](KO
 | Karta dla nabywcy AI (Poradnik Nabywcy AI w ochronie zdrowia, 26.11.2026) z danych instancji | `S/services/aiBuyerCard.ts`, `W/staff/AiBuyerCardTab.tsx`, [`NABYWCA_AI.md`](NABYWCA_AI.md) | `partner-api.test.ts` |
 | Medplum na tym samym serwerze: nakładka compose (sieć wewnętrzna, wersje przypięte), konfiguracja projektu i klienta, ponawianie po 429, kopia `pg_dump` | `docker-compose.medplum.yml`, `deploy/medplum-setup.mjs`, `deploy/eternal.sh` (`--fhir medplum`), `S/fhir/remote.ts` | CI: walidacja compose; ręcznie: dane pokazowe + e2e na Medplum 5.2.18 |
 
+### Runda 8 — strona projektu i trzy osobne aplikacje (Pacjent, Placówka, Lekarz)
+
+Instrukcja uruchomienia: [`URUCHOMIENIE.md`](URUCHOMIENIE.md). Migracja 20 (`site_lead`, `newsletter_subscriber`).
+
+| Pozycje | Gdzie w kodzie | Testy |
+|---|---|---|
+| Strona `/strona`: start, aplikacje, cennik (propozycja do walidacji, netto + VAT), ekonomia projektu (koszty etapów W4, kalkulator, konkurencja), instrukcja, kontakt, newsletter, regulamin, polityka prywatności, cookies, zgody — dane administratora z `SITE_*`, bez nich baner „wersja robocza” | `S/content/website.ts`, `S/services/website.ts`, `S/routes/website.ts`, `W/site/SitePages.tsx`, `W/site/site.css` | `site-entries.test.ts` |
+| Kontakt (pułapka na roboty, limit, klauzula, powiadomienie bez treści) i newsletter z podwójnym potwierdzeniem, wersją zgody i podpisanym wypisem; panel operatora: zapytania ze statusami, liczniki, eksport CSV potwierdzonych | `S/services/website.ts`, `W/staff/SiteAdmin.tsx` (`SiteAdminTab`) | `site-entries.test.ts` |
+| Trzy aplikacje PWA: osobne manifesty (`/manifest/{pacjent,placowka,lekarz}.webmanifest`), ikony, kolory i tytuły wstrzykiwane przez serwer wg adresu; wejście danej placówki `/placowka/<klucz>` i danego lekarza `/lekarz/<klucz>` z nazwą w manifeście; instalacja (`beforeinstallprompt`, instrukcja iOS); osobna pamięć podręczna w service workerze | `S/services/entries.ts`, `S/routes/entries.ts`, `W/entry/EntryPages.tsx`, `W/lib/appMode.ts`, `W/lib/install.ts`, `web/public/sw.js`, `scripts/icons.ts` | `site-entries.test.ts` |
+| Tryb aplikacji w panelu: Eternal Lekarz (menu lekarza, bez organizacji) i Eternal Placówka (pełne menu), przełącznik; logowanie do właściwej aplikacji (`wrong_app`, `login-wrong-app`) | `W/staff/StaffShell.tsx`, `W/auth/AuthPages.tsx`, `S/routes/auth.ts` | `site-entries.test.ts` |
+| Administracja → Aplikacje i wejścia: linki i kody QR (pacjenci, placówka, każdy lekarz), identyfikatory i sklepy dla każdej aplikacji | `S/services/entries.ts` (`entriesForOrg`), `W/staff/SiteAdmin.tsx` (`AppsEntriesTab`) | `site-entries.test.ts` |
+| Aplikacja mobilna w trzech wariantach (`APP_VARIANT`): nazwa, identyfikator, schemat, kolor; Eternal Lekarz — własna kolejka dnia, przygotowanie wizyty, wiadomości; Eternal Placówka — wizyty placówki, programy badań, wiadomości; token personelu po drugim składniku; profile EAS `*-placowka`, `*-lekarz`; osobne adresy sklepów `MOBILE_*_STORE_URL_{PLACOWKA,LEKARZ}` | `mobile/app.config.ts`, `mobile/src/lib/variant.ts`, `mobile/src/app/(staff)/`, `mobile/src/app/staff-visit/`, `mobile/src/app/staff-thread/`, `mobile/eas.json` | `site-entries.test.ts` (logowanie i odczyty z tokenem), `mobile: tsc` |
+
 ### Rdzeń wspólny (R1–R10) i D0
 
 | Nr | Pozycja | Etap | Gdzie w kodzie | Testy |

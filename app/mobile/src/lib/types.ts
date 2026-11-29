@@ -168,3 +168,23 @@ export interface EmergencyAccessView {
   active: boolean;
   review?: { outcome: 'justified' | 'unjustified'; at: string };
 }
+
+/** Aplikacje personelu (Eternal Placówka, Eternal Lekarz) — podzbiór VisitPrep i ThreadView z serwera. */
+export interface StaffVisitPrep {
+  appointment: { id: string; start: string; status: string; serviceName?: string; practitionerName?: string; patientId?: string; patientName?: string };
+  sharing: 'none' | 'invited' | 'shared' | 'withdrawn';
+  requirements: { id: string; label: string; optional: boolean; status: 'missing' | 'to_confirm' | 'ready' }[];
+  completeness: number;
+  status: 'missing' | 'to_confirm' | 'ready';
+  counts: { uploaded: number; toConfirm: number; unreadable: number };
+}
+
+export interface StaffThread {
+  id: string;
+  subject: string;
+  patientId: string;
+  patientName: string;
+  lastMessageAt: string;
+  unread: boolean;
+  messages?: { id: string; from: 'patient' | 'clinic'; senderName: string; body: string; sent: string }[];
+}

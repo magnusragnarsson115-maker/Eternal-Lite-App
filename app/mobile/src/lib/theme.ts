@@ -1,5 +1,6 @@
 import { useColorScheme } from 'react-native';
 import { useA11y } from './a11y';
+import { VARIANT, VARIANT_META } from './variant';
 
 /** Te same tokeny wyglądu co panel pacjenta w przeglądarce (web/src/styles.css, html[data-panel='patient']) — kolorystyka rundy 5. */
 const light = {
@@ -85,7 +86,9 @@ export function useColors(): Colors {
   const dark_ = useColorScheme() === 'dark';
   const { highContrast } = useA11y();
   if (highContrast) return dark_ ? highDark : highLight;
-  return dark_ ? dark : light;
+  const base = dark_ ? dark : light;
+  // Eternal Placówka i Eternal Lekarz: własny kolor wiodący (jak ikona i manifest PWA)
+  return VARIANT === 'patient' ? base : { ...base, primary: VARIANT_META[VARIANT].color[dark_ ? 'dark' : 'light'] };
 }
 
 export const radius = 14;

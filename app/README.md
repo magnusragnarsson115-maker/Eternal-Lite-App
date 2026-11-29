@@ -1,7 +1,10 @@
 # Eternal — aplikacja pacjenta i panel placówki
 
-**Eternal Pacjent** (PWA na telefon i komputer oraz aplikacja **iOS/Android** w `mobile/`) i **Eternal Doctor**
-(panel lekarzy, rejestracji i administracji) działają na jednym repozytorium danych w standardzie **HL7 FHIR R4**. Każda zmiana po jednej stronie —
+Trzy osobne aplikacje — **Eternal Pacjent**, **Eternal Placówka** (rejestracja, administracja, personel; wejście
+danej placówki `/placowka/<klucz>`) i **Eternal Lekarz** (wejście danego lekarza `/lekarz/<imię-nazwisko>`) — każda
+jako PWA z własną ikoną i nazwą oraz jako wariant aplikacji **iOS/Android** w `mobile/` (`APP_VARIANT`), działają na
+jednym koncie i jednym repozytorium danych w standardzie **HL7 FHIR R4**. Strona projektu z cennikiem, ekonomią,
+kontaktem, newsletterem i dokumentami: `/strona`. **Jak uruchomić całość: [`docs/URUCHOMIENIE.md`](docs/URUCHOMIENIE.md).** Każda zmiana po jednej stronie —
 rezerwacja, odwołanie, przypomnienie, udostępnienie wyniku, wiadomość — jest widoczna po drugiej
 natychmiast (Server-Sent Events), bez przeładowania strony.
 

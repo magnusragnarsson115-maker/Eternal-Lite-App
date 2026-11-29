@@ -26,6 +26,7 @@ import { ThreadConversation } from '../ui/ThreadView';
 import { PartnersPanel } from './PartnersPanel';
 import { PartnerApiTab } from './PartnerApiTab';
 import { AiBuyerCardTab } from './AiBuyerCardTab';
+import { AppsEntriesTab, SiteAdminTab } from './SiteAdmin';
 
 // --- wiadomości --------------------------------------------------------------------------------------
 
@@ -286,7 +287,7 @@ export function OutboxPage() {
 
 // --- administracja ---------------------------------------------------------------------------------------
 
-const ADMIN_TABS = ['settings', 'profiles', 'users', 'services', 'integrations', 'api', 'ai', 'audit', 'requests'] as const;
+const ADMIN_TABS = ['settings', 'profiles', 'users', 'services', 'apps', 'integrations', 'api', 'ai', 'site', 'audit', 'requests'] as const;
 type AdminTab = (typeof ADMIN_TABS)[number];
 
 export function AdminPage() {
@@ -311,9 +312,11 @@ export function AdminPage() {
           { value: 'profiles', label: t('Profil placówki') },
           { value: 'users', label: t('Personel') },
           { value: 'services', label: t('Usługi i lekarze') },
+          { value: 'apps', label: t('Aplikacje i wejścia') },
           { value: 'integrations', label: t('Integracje') },
           { value: 'api', label: t('API dla partnerów') },
           { value: 'ai', label: t('Karta dla nabywcy AI') },
+          { value: 'site', label: t('Strona: zapytania i newsletter') },
           { value: 'audit', label: t('Dziennik zdarzeń') },
           { value: 'requests', label: t('Wnioski pacjentów') },
         ]}
@@ -323,7 +326,9 @@ export function AdminPage() {
       {tab === 'users' && <UsersTab />}
       {tab === 'services' && <CatalogTab />}
       {tab === 'integrations' && <IntegrationsTab />}
+      {tab === 'apps' && <AppsEntriesTab />}
       {tab === 'api' && <PartnerApiTab />}
+      {tab === 'site' && <SiteAdminTab />}
       {tab === 'ai' && <AiBuyerCardTab />}
       {tab === 'audit' && <AuditTab />}
       {tab === 'requests' && <RequestsTab />}

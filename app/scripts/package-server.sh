@@ -13,7 +13,7 @@ out="release/$name.tar.gz"
 
 paths=(Dockerfile .dockerignore docker-compose.yml docker-compose.demo.yml docker-compose.medplum.yml .env.example package.json package-lock.json
   tsconfig.base.json tsconfig.json tsconfig.server.json tsconfig.web.json vite.config.ts README.md server web deploy
-  docs/WDROZENIE_SERWER.md docs/POKAZ.md docs/COMPLIANCE.md docs/BRAKI_I_WDROZENIE.md docs/INTEGRATIONS.md docs/PROFILE_PLACOWEK.md docs/API_PARTNEROW.md docs/NABYWCA_AI.md docs/KONKURENCJA_I_PARTNERZY.md)
+  docs/URUCHOMIENIE.md docs/WDROZENIE_SERWER.md docs/POKAZ.md docs/COMPLIANCE.md docs/BRAKI_I_WDROZENIE.md docs/INTEGRATIONS.md docs/PROFILE_PLACOWEK.md docs/API_PARTNEROW.md docs/NABYWCA_AI.md docs/KONKURENCJA_I_PARTNERZY.md)
 
 list="$(mktemp)"
 trap 'rm -f "$list"' EXIT

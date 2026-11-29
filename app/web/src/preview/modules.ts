@@ -30,6 +30,9 @@ export interface PreviewIds {
   scribeVisit?: string;
   interview?: string;
   karolinaId?: string;
+  /** wejście danej placówki i danego lekarza (z nagranej zakładki „Aplikacje i wejścia”) */
+  clinicEntry?: string;
+  doctorEntry?: string;
 }
 
 const L = {
@@ -319,6 +322,50 @@ export function moduleGroups(ids: PreviewIds): ModuleGroup[] {
             en: 'Primary care, aesthetics, specialist clinic, rehab, mental health, dentistry, occupational medicine, endocrinology, longevity, sports medicine — with gaps listed.',
           },
           open: one('admin', '/panel/admin?tab=profiles'),
+        },
+      ],
+    },
+    {
+      title: { pl: 'Strona projektu i trzy aplikacje', en: 'Project website and three apps' },
+      items: [
+        {
+          code: 'WWW',
+          name: { pl: 'Strona projektu', en: 'Project website' },
+          what: {
+            pl: 'Start, aplikacje, cennik (propozycja do walidacji), ekonomia projektu z kalkulatorem, instrukcja, kontakt, newsletter z podwójnym potwierdzeniem, regulamin, polityka prywatności, cookies i zgody.',
+            en: 'Home, apps, pricing (a proposal to validate), project economics with a calculator, guide, contact, double opt-in newsletter, terms, privacy policy, cookies and consents.',
+          },
+          open: [
+            { label: { pl: 'Start', en: 'Home' }, persona: 'anon', route: '/strona' },
+            { label: { pl: 'Cennik', en: 'Pricing' }, persona: 'anon', route: '/strona/cennik' },
+            { label: { pl: 'Ekonomia', en: 'Economics' }, persona: 'anon', route: '/strona/ekonomia' },
+            { label: { pl: 'Kontakt', en: 'Contact' }, persona: 'anon', route: '/strona/kontakt' },
+            { label: { pl: 'Regulamin', en: 'Terms' }, persona: 'anon', route: '/strona/regulamin' },
+          ],
+        },
+        {
+          code: 'APP',
+          name: { pl: 'Trzy aplikacje: Pacjent, Placówka, Lekarz', en: 'Three apps: Patient, Clinic, Doctor' },
+          what: {
+            pl: 'Osobna nazwa, ikona, menu i instalacja dla każdej grupy; te same konta i dane. Wejście danej placówki i danego lekarza instaluje aplikację z ich nazwą.',
+            en: 'Its own name, icon, menu and installation for each group; the same accounts and data. The entry of a given clinic or doctor installs the app with their name.',
+          },
+          open: [
+            { label: { pl: 'Aplikacje', en: 'Apps' }, persona: 'anon', route: '/strona/aplikacje' },
+            { label: { pl: 'Wejście placówki', en: 'Clinic entry' }, persona: 'anon', route: ids.clinicEntry ? `/placowka/${ids.clinicEntry}` : '/panel/logowanie?app=placowka' },
+            { label: { pl: 'Wejście lekarza', en: 'Doctor entry' }, persona: 'anon', route: ids.doctorEntry ? `/lekarz/${ids.doctorEntry}` : '/panel/logowanie?app=lekarz' },
+            { label: { pl: 'Eternal Lekarz', en: 'Eternal Doctor' }, persona: 'doctor', route: '/panel?app=lekarz' },
+            { label: { pl: 'Linki i kody QR', en: 'Links and QR codes' }, persona: 'admin', route: '/panel/admin?tab=apps' },
+          ],
+        },
+        {
+          code: 'LEAD',
+          name: { pl: 'Zapytania ze strony i newsletter', en: 'Website enquiries and newsletter' },
+          what: {
+            pl: 'Zapytania z formularza ze statusami, liczniki zapisów i eksport CSV wyłącznie potwierdzonych adresów z linkiem wypisu.',
+            en: 'Contact form enquiries with statuses, sign-up counts and a CSV export of confirmed addresses only, with an unsubscribe link.',
+          },
+          open: one('admin', '/panel/admin?tab=site'),
         },
       ],
     },

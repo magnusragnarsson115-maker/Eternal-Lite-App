@@ -3,11 +3,12 @@ import { Linking, Platform } from 'react-native';
 import { Button, Notice, P, Screen } from '../components/ui';
 import { get } from '../lib/api';
 import { useI18n } from '../lib/i18n';
+import { VARIANT } from '../lib/variant';
 
 /** Kontrolowana dystrybucja aktualizacji (A18.7): serwer podaje najniższą obsługiwaną wersję aplikacji. */
 export default function UpdateRequiredScreen() {
   const { t } = useI18n();
-  const q = useQuery({ queryKey: ['app-version'], queryFn: () => get<{ minimum: string; latest: string; storeUrl?: { ios?: string; android?: string } }>('/api/public/app-version') });
+  const q = useQuery({ queryKey: ['app-version'], queryFn: () => get<{ minimum: string; latest: string; storeUrl?: { ios?: string; android?: string } }>(`/api/public/app-version?app=${VARIANT}`) });
   const url = Platform.OS === 'ios' ? q.data?.storeUrl?.ios : q.data?.storeUrl?.android;
   return (
     <Screen>

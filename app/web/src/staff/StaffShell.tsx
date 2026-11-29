@@ -4,6 +4,7 @@ import { useEffect, useRef, useState } from 'react';
 import { Link, NavLink, Navigate, Outlet, useLocation } from 'react-router-dom';
 import { get } from '../api';
 import { useI18n } from '../i18n';
+import { APP_META, setStaffApp, useStaffApp } from '../lib/appMode';
 import { PREVIEW } from '../lib/preview';
 import { useRealtime, type LiveEvent } from '../realtime';
 import { hasRole, useSession } from '../session';
@@ -16,6 +17,9 @@ export function StaffShell() {
   const toast = useToast();
   const location = useLocation();
   const [open, setOpen] = useState(false);
+  // osobne aplikacje personelu na tych samych danych: Eternal Placówka (cały panel) i Eternal Lekarz (widok lekarza)
+  const app = useStaffApp();
+  const doc = app === 'lekarz';
   const authed = !!me?.authenticated && !!me.user?.staff && !me.mfa?.required && !me.user.mustChangePassword;
   const notifications = useQuery({ queryKey: ['notifications'], queryFn: () => get<{ unread: number }>('/api/notifications'), enabled: authed, refetchInterval: 60_000 });
   const threads = useQuery({ queryKey: ['threads', 'staff'], queryFn: () => get<{ items: { unread: boolean }[] }>('/api/staff/threads'), enabled: authed, refetchInterval: 120_000 });
@@ -58,7 +62,7 @@ export function StaffShell() {
             <Link to="/panel" className="brand" onClick={() => setOpen(false)}>
               <BrandMark />
               <span className="brand-name">
-                eternal <em>Klinika</em>
+                eternal <em>{doc ? t('Lekarz') : t('Placówka')}</em>
               </span>
             </Link>
             {open && <Button variant="ghost" size="sm" aria-label={t('Zamknij menu')} icon={<X size={18} color="#fff" />} onClick={() => setOpen(false)} />}
@@ -83,12 +87,12 @@ export function StaffShell() {
                 <ClipboardList size={19} /> {t('Programy badań')}
               </NavLink>
             )}
-            {feat('poz') && (
+            {feat('poz') && !doc && (
               <NavLink to="/panel/poz">
                 <HeartHandshake size={19} /> {t('POZ')}
               </NavLink>
             )}
-            {feat('aesthetic') && hasRole(me, 'practitioner', 'reception', 'admin') && (
+            {feat('aesthetic') && hasRole(me, 'practitioner', 'reception', 'admin') && (!doc || hasRole(me, 'practitioner')) && (
               <NavLink to="/panel/zabiegi">
                 <Syringe size={19} /> {t('Zabiegi')}
               </NavLink>
@@ -107,24 +111,28 @@ export function StaffShell() {
                 <BarChart3 size={19} /> {t('Mierniki pilotażu')}
               </NavLink>
             )}
+            {!doc && (
+              <>
             <div className="nav-label">{t('Organizacja')}</div>
-            <NavLink to="/panel/grafik">
-              <CalendarRange size={19} /> {t('Grafik')}
-            </NavLink>
-            {hasRole(me, 'admin', 'reception') && (
-              <NavLink to="/panel/wysylka">
-                <Send size={19} /> {t('Wysyłka powiadomień')}
+              <NavLink to="/panel/grafik">
+                <CalendarRange size={19} /> {t('Grafik')}
               </NavLink>
-            )}
-            {hasRole(me, 'admin') && (
-              <NavLink to="/panel/organizacja">
-                <Building2 size={19} /> {t('Organizacja kliniki')}
-              </NavLink>
-            )}
-            {hasRole(me, 'admin') && (
-              <NavLink to="/panel/admin">
-                <Settings size={19} /> {t('Administracja')}
-              </NavLink>
+              {hasRole(me, 'admin', 'reception') && (
+                <NavLink to="/panel/wysylka">
+                  <Send size={19} /> {t('Wysyłka powiadomień')}
+                </NavLink>
+              )}
+              {hasRole(me, 'admin') && (
+                <NavLink to="/panel/organizacja">
+                  <Building2 size={19} /> {t('Organizacja kliniki')}
+                </NavLink>
+              )}
+              {hasRole(me, 'admin') && (
+                <NavLink to="/panel/admin">
+                  <Settings size={19} /> {t('Administracja')}
+                </NavLink>
+              )}
+              </>
             )}
             {config?.demoMode && (
               <NavLink to="/moduly">
@@ -134,6 +142,17 @@ export function StaffShell() {
             <NavLink to="/panel/konto">
               <UserCog size={19} /> {t('Moje konto')}
             </NavLink>
+            {doc ? (
+              <a href="/panel?app=placowka" onClick={() => setStaffApp('placowka')}>
+                <Building2 size={19} /> {t('Przejdź do: {app}', { app: APP_META.placowka.name })}
+              </a>
+            ) : (
+              hasRole(me, 'practitioner') && (
+                <a href="/panel?app=lekarz" onClick={() => setStaffApp('lekarz')}>
+                  <UserCog size={19} /> {t('Przejdź do: {app}', { app: APP_META.lekarz.name })}
+                </a>
+              )
+            )}
           </nav>
           <div className="side-foot">
             <div style={{ color: '#fff', fontWeight: 600 }}>{me.user.displayName}</div>
@@ -165,6 +184,11 @@ export function StaffShell() {
           </header>
           <main className="s-content" id="main" tabIndex={-1}>
             <StatusBanner />
+            {doc && !hasRole(me, 'practitioner') && (
+              <div className="notice warn" role="status" style={{ marginBottom: 12 }}>
+                {t('To wejście jest dla lekarzy. Twoje konto nie ma roli lekarza — używasz pełnego panelu placówki.')}
+              </div>
+            )}
             <Outlet />
           </main>
         </div>

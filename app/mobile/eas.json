@@ -9,14 +9,56 @@
       "distribution": "internal",
       "channel": "development",
       "env": {
-        "EXPO_PUBLIC_API_URL": "http://10.0.2.2:3000"
+        "EXPO_PUBLIC_API_URL": "http://10.0.2.2:3000",
+        "APP_VARIANT": "patient"
+      }
+    },
+    "development-placowka": {
+      "developmentClient": true,
+      "distribution": "internal",
+      "channel": "development-placowka",
+      "env": {
+        "EXPO_PUBLIC_API_URL": "http://10.0.2.2:3000",
+        "APP_VARIANT": "clinic"
+      }
+    },
+    "development-lekarz": {
+      "developmentClient": true,
+      "distribution": "internal",
+      "channel": "development-lekarz",
+      "env": {
+        "EXPO_PUBLIC_API_URL": "http://10.0.2.2:3000",
+        "APP_VARIANT": "doctor"
       }
     },
     "preview": {
       "distribution": "internal",
       "channel": "preview",
       "env": {
-        "EXPO_PUBLIC_API_URL": "https://pilot.eternal.example"
+        "EXPO_PUBLIC_API_URL": "https://pilot.eternal.example",
+        "APP_VARIANT": "patient"
+      },
+      "android": {
+        "buildType": "apk"
+      }
+    },
+    "preview-placowka": {
+      "distribution": "internal",
+      "channel": "preview-placowka",
+      "env": {
+        "EXPO_PUBLIC_API_URL": "https://pilot.eternal.example",
+        "APP_VARIANT": "clinic"
+      },
+      "android": {
+        "buildType": "apk"
+      }
+    },
+    "preview-lekarz": {
+      "distribution": "internal",
+      "channel": "preview-lekarz",
+      "env": {
+        "EXPO_PUBLIC_API_URL": "https://pilot.eternal.example",
+        "APP_VARIANT": "doctor"
       },
       "android": {
         "buildType": "apk"
@@ -26,11 +68,30 @@
       "channel": "production",
       "autoIncrement": true,
       "env": {
-        "EXPO_PUBLIC_API_URL": "https://app.eternal.example"
+        "EXPO_PUBLIC_API_URL": "https://app.eternal.example",
+        "APP_VARIANT": "patient"
+      }
+    },
+    "production-placowka": {
+      "channel": "production-placowka",
+      "autoIncrement": true,
+      "env": {
+        "EXPO_PUBLIC_API_URL": "https://app.eternal.example",
+        "APP_VARIANT": "clinic"
+      }
+    },
+    "production-lekarz": {
+      "channel": "production-lekarz",
+      "autoIncrement": true,
+      "env": {
+        "EXPO_PUBLIC_API_URL": "https://app.eternal.example",
+        "APP_VARIANT": "doctor"
       }
     }
   },
   "submit": {
-    "production": {}
+    "production": {},
+    "production-placowka": {},
+    "production-lekarz": {}
   }
 }

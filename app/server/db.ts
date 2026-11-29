@@ -1084,6 +1084,45 @@ const MIGRATIONS: string[] = [
   CREATE INDEX webhook_delivery_due ON webhook_delivery(status, next_attempt_at);
   CREATE INDEX webhook_delivery_hook ON webhook_delivery(webhook_id, created_at);
   `,
+  // 20 — strona projektu: zapytania z formularza kontaktowego i newsletter (podwójne potwierdzenie, dowód zgody)
+  `
+  CREATE TABLE site_lead (
+    id TEXT PRIMARY KEY,
+    created_at TEXT NOT NULL,
+    name TEXT NOT NULL,
+    email TEXT NOT NULL,
+    phone TEXT,
+    organization TEXT,
+    role TEXT,
+    topic TEXT NOT NULL,
+    message TEXT NOT NULL,
+    notice_version TEXT NOT NULL,
+    newsletter_requested INTEGER NOT NULL DEFAULT 0,
+    ip_hash TEXT,
+    status TEXT NOT NULL DEFAULT 'nowe',
+    note TEXT,
+    handled_by TEXT,
+    handled_at TEXT
+  );
+  CREATE INDEX site_lead_status ON site_lead(status, created_at);
+  CREATE TABLE newsletter_subscriber (
+    id TEXT PRIMARY KEY,
+    email TEXT NOT NULL UNIQUE,
+    status TEXT NOT NULL,
+    consent_version TEXT NOT NULL,
+    consent_text TEXT NOT NULL,
+    source TEXT NOT NULL,
+    locale TEXT NOT NULL DEFAULT 'pl',
+    ip_hash TEXT,
+    confirm_token_hash TEXT,
+    confirm_expires_at TEXT,
+    confirm_sent_at TEXT,
+    created_at TEXT NOT NULL,
+    confirmed_at TEXT,
+    unsubscribed_at TEXT
+  );
+  CREATE INDEX newsletter_status ON newsletter_subscriber(status);
+  `,
 ];
 
 export type Db = DatabaseSync;

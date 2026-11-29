@@ -71,6 +71,11 @@ export const config = {
     latestVersion: str('MOBILE_LATEST_VERSION', '1.0.0'),
     iosStoreUrl: str('MOBILE_IOS_STORE_URL'),
     androidStoreUrl: str('MOBILE_ANDROID_STORE_URL'),
+    /** Trzy osobne aplikacje w sklepach: Eternal Pacjent (adresy powyżej), Eternal Placówka, Eternal Lekarz. */
+    stores: {
+      clinic: { ios: str('MOBILE_IOS_STORE_URL_PLACOWKA'), android: str('MOBILE_ANDROID_STORE_URL_PLACOWKA') },
+      doctor: { ios: str('MOBILE_IOS_STORE_URL_LEKARZ'), android: str('MOBILE_ANDROID_STORE_URL_LEKARZ') },
+    },
   },
 
   clinic: {
@@ -250,6 +255,25 @@ export const config = {
   /** Klucze dostępu (WebAuthn/FIDO2). */
   webauthn: {
     rpName: str('WEBAUTHN_RP_NAME', 'Eternal'),
+  },
+
+  /**
+   * Strona projektu (/strona): dane administratora do regulaminu, polityki prywatności i stopki. Bez nich strona
+   * pokazuje baner „wersja robocza” — dokumentów prawnych nie publikuj z pustymi danymi.
+   */
+  site: {
+    companyName: str('SITE_COMPANY_NAME'),
+    address: str('SITE_COMPANY_ADDRESS'),
+    nip: str('SITE_COMPANY_NIP'),
+    krs: str('SITE_COMPANY_KRS'),
+    contactEmail: str('SITE_CONTACT_EMAIL'),
+    contactPhone: str('SITE_CONTACT_PHONE'),
+    dpoEmail: str('SITE_DPO_EMAIL'),
+    /** Strona „Ekonomia projektu” (model kosztów i scenariusze) — można ukryć w wersji publicznej. */
+    showEconomics: bool('SITE_SHOW_ECONOMICS', true),
+    newsletter: bool('SITE_NEWSLETTER', true),
+    /** Organizacja, której administratorzy widzą zapytania i listę newslettera (domyślnie pierwsza placówka). */
+    operatorOrgId: str('SITE_OPERATOR_ORG_ID'),
   },
 };
 

@@ -89,6 +89,11 @@ ssh root@ADRES_SERWERA 'cd /opt && tar xzf eternal-serwer-*.tar.gz && cd eternal
 
 Adres serwera ustawiasz w `mobile/eas.json` (`EXPO_PUBLIC_API_URL`) albo przy starcie: `EXPO_PUBLIC_API_URL=https://demo.twoja-domena.pl npx expo start`.
 
+Trzy aplikacje z jednego kodu: `APP_VARIANT=clinic npx expo start` (Eternal Placówka), `APP_VARIANT=doctor npx expo start`
+(Eternal Lekarz); build: profile `preview-placowka`, `preview-lekarz` w `eas.json`. W przeglądarce: `/` (Pacjent),
+`/panel?app=placowka`, `/panel?app=lekarz` albo wejścia z *Administracja → Aplikacje i wejścia*. Strona projektu:
+`/strona`. Całość uruchomienia: [`URUCHOMIENIE.md`](URUCHOMIENIE.md).
+
 ## 5. Scenariusz pokazu (10 minut)
 
 | Min | Kto | Co pokazać | Co powiedzieć |

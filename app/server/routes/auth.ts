@@ -204,7 +204,10 @@ export async function authRoutes(app: FastifyInstance): Promise<void> {
   });
 
   app.post('/api/auth/login', async (req, reply) => {
-    const input = body(req, z.object({ email: z.string().max(200), password: z.string().max(256), client: z.enum(['web', 'mobile']).default('web') }));
+    const input = body(
+      req,
+      z.object({ email: z.string().max(200), password: z.string().max(256), client: z.enum(['web', 'mobile']).default('web'), app: z.enum(['patient', 'clinic', 'doctor']).optional() }),
+    );
     authLimiter.check(`login:${req.ip}`);
     authLimiter.check(`login:${input.email.toLowerCase()}`);
     const user = findUserByEmail(input.email);
@@ -227,10 +230,22 @@ export async function authRoutes(app: FastifyInstance): Promise<void> {
       audit(actor, { action: 'E', subtype: 'login-failed', outcome: 'failure', detail: lock ? 'locked' : 'bad_password' });
       throw unauthorized('invalid_credentials');
     }
+    // trzy osobne aplikacje (Pacjent / Placówka / Lekarz): konto musi pasować do aplikacji, którą otwiera
+    if (input.app) {
+      const staff = isStaff(user);
+      const wrong =
+        input.app === 'patient' ? (staff ? 'clinic' : undefined) : input.app === 'clinic' ? (staff ? undefined : 'patient') : user.roles.includes('practitioner') ? undefined : staff ? 'clinic' : 'patient';
+      if (wrong) {
+        audit(actor, { action: 'E', subtype: 'login-wrong-app', outcome: 'failure', detail: { app: input.app, use: wrong } });
+        throw new HttpError(403, 'wrong_app', `use the ${wrong} app`, { use: wrong });
+      }
+    }
     updateUser(user.id, { failed_logins: 0, locked_until: null, last_login_at: nowIso() });
     const fresh = findUserById(user.id)!;
     const mfaNeeded = isStaff(fresh) || fresh.totp_enabled || (isStaff(fresh) && credentialsOf(fresh.id).length > 0);
-    createSession(reply, req, fresh, !mfaNeeded, { method: 'password', bearer: input.client === 'mobile' && !isStaff(fresh) });
+    // aplikacja mobilna: token dla pacjenta, a dla personelu tylko w aplikacji Placówka albo Lekarz (z logowaniem dwuetapowym)
+    const bearer = input.client === 'mobile' && (isStaff(fresh) ? input.app === 'clinic' || input.app === 'doctor' : true);
+    createSession(reply, req, fresh, !mfaNeeded, { method: 'password', bearer });
     audit(actor, { action: 'E', subtype: mfaNeeded ? 'login-password-ok' : 'login' });
     return meResponse(req);
   });

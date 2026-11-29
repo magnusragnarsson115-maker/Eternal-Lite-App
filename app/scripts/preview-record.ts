@@ -30,7 +30,7 @@ interface Recorded {
 }
 
 const PATIENT_ROUTES = ['/', '/wizyty', '/rezerwacja', '/wyniki', '/dokumenty', '/os-czasu', '/raport', '/pomiary', '/leki', '/wiadomosci', '/kalendarz', '/dzienniki', '/historia-zdrowia', '/plan', '/dla-lekarza', '/rodzina', '/ankiety', '/udostepnianie', '/karty', '/bezpieczenstwo', '/pomoc', '/prywatnosc', '/profil', '/powiadomienia', '/nfz', '/wiecej', '/jak-dziala-ai', '/moje-zdrowie', '/wywiad', '/eternal-id', '/przypomnienia', '/profilaktyka', '/apteki', '/powietrze', '/moja-poz', '/moje-zabiegi', '/moje-programy'];
-const STAFF_ROUTES = ['/panel', '/panel/poz', '/panel/programy', '/panel/programy?tab=programs', '/panel/zabiegi', '/panel/pulpit', '/panel/kalendarz', '/panel/skrzynka', '/panel/pacjenci', '/panel/wiadomosci', '/panel/grafik', '/panel/udostepnienia', '/panel/mierniki', '/panel/wysylka', '/panel/powiadomienia', '/panel/admin', '/panel/organizacja', '/panel/konto'];
+const STAFF_ROUTES = ['/panel', '/panel/poz', '/panel/programy', '/panel/programy?tab=programs', '/panel/zabiegi', '/panel/pulpit', '/panel/kalendarz', '/panel/skrzynka', '/panel/pacjenci', '/panel/wiadomosci', '/panel/grafik', '/panel/udostepnienia', '/panel/mierniki', '/panel/wysylka', '/panel/powiadomienia', '/panel/admin', '/panel/admin?tab=apps', '/panel/admin?tab=site', '/panel/organizacja', '/panel/konto', '/panel?app=lekarz'];
 const NEVER = [/\/wyloguj/, /\/logowanie/, /\/mfa/, /\/teleporada$/, /\/nagranie\//];
 
 const PERSONAS: { id: string; email: string; staff: boolean }[] = [
@@ -317,7 +317,8 @@ async function main() {
     const ctx = await newContext(browser);
     const page = await ctx.newPage();
     page.on('response', recorder(anon));
-    for (const p of ['/logowanie', '/panel/logowanie', '/rejestracja']) {
+    const site = ['/strona', '/strona/aplikacje', '/strona/cennik', '/strona/ekonomia', '/strona/instrukcja', '/strona/kontakt', '/strona/newsletter', '/strona/regulamin', '/strona/prywatnosc', '/strona/cookies', '/strona/zgody'];
+    for (const p of ['/logowanie', '/panel/logowanie', '/panel/logowanie?app=placowka', '/panel/logowanie?app=lekarz', '/rejestracja', ...site]) {
       await page.goto(`${BASE}${p}`);
       await settle(page);
     }
@@ -357,6 +358,20 @@ async function main() {
     routes['GET /api/auth/me'] = { s: me.status(), t: me.headers()['content-type'] ?? 'application/json', b: await me.text() };
     personas[p.id] = { email: p.email, routes };
     console.log(`  odpowiedzi: ${Object.keys(routes).length}`);
+    await ctx.close();
+  }
+  // wejście danej placówki i danego lekarza (bez logowania) — klucze z zakładki „Aplikacje i wejścia”
+  {
+    const raw = personas.admin?.routes['GET /api/admin/entries'];
+    const b = raw ? (JSON.parse(raw.b ?? Buffer.from(raw.b64 ?? '', 'base64').toString('utf8')) as { clinic?: { key?: string }; doctors?: { url?: string }[] }) : undefined;
+    const paths = [b?.clinic?.key ? `/placowka/${b.clinic.key}` : undefined, ...(b?.doctors ?? []).slice(0, 3).map((d) => (d.url ? `/lekarz/${d.url.split('/lekarz/')[1]}` : undefined))].filter(Boolean) as string[];
+    const ctx = await newContext(browser);
+    const page = await ctx.newPage();
+    page.on('response', recorder(anon));
+    for (const p of paths) {
+      await page.goto(`${BASE}${p}`);
+      await settle(page);
+    }
     await ctx.close();
   }
   await browser.close();

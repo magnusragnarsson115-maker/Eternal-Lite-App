@@ -65,7 +65,15 @@ function ids(data: PreviewData) {
     const m = /^GET \/api\/staff\/patients\/([^/?]+)\/procedure-consents$/.exec(k);
     if (m) karolinaId = m[1];
   }
-  return { annaId, scribeVisit, interview, karolinaId };
+  let clinicEntry: string | undefined;
+  let doctorEntry: string | undefined;
+  const entries = data.personas.admin?.routes['GET /api/admin/entries'];
+  if (entries) {
+    const b = body(entries) as { clinic?: { key?: string }; doctors?: { url?: string }[] } | undefined;
+    clinicEntry = b?.clinic?.key;
+    doctorEntry = b?.doctors?.[0]?.url?.split('/lekarz/')[1];
+  }
+  return { annaId, scribeVisit, interview, karolinaId, clinicEntry, doctorEntry };
 }
 
 function sections(data: PreviewData): Section[] {
@@ -356,6 +364,11 @@ export function PreviewGuide({ data }: { data: PreviewData }) {
     setPreviewPersona(step.persona);
     try {
       sessionStorage.removeItem('eternal.profile');
+      // tryb Eternal Lekarz / Placówka zostaje tylko dla przycisków, które go wybierają
+      if (!/[?&]app=|^\/(placowka|lekarz)\//.test(step.route)) {
+        sessionStorage.removeItem('eternal.app');
+        sessionStorage.removeItem('eternal.entry');
+      }
     } catch {
       /* brak dostępu */
     }

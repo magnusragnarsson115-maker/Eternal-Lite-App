@@ -8,10 +8,11 @@ import { errorMessage } from '../lib/errors';
 import { useI18n } from '../lib/i18n';
 import { useSession } from '../lib/session';
 import { space, useColors } from '../lib/theme';
+import { STAFF_APP, VARIANT, VARIANT_META } from '../lib/variant';
 
 /** Logowanie pacjenta (F1.1, F1.7): e-mail i hasło, potem kod TOTP, jeśli włączony. Token trafia do schowka systemu. */
 export default function LoginScreen() {
-  const { phase, login, verifyMfa, logout } = useSession();
+  const { phase, me, login, verifyMfa, logout } = useSession();
   const { t } = useI18n();
   const c = useColors();
   const [email, setEmail] = useState('');
@@ -36,12 +37,15 @@ export default function LoginScreen() {
     <SafeAreaView style={{ flex: 1, backgroundColor: c.bg }}>
       <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : undefined} style={{ flex: 1, justifyContent: 'center', padding: space(5), gap: space(4) }}>
         <View style={{ gap: space(1) }}>
-          <Text style={{ color: c.primary, fontSize: 30, fontWeight: '800' }}>eternal</Text>
+          <Text style={{ color: c.primary, fontSize: 30, fontWeight: '800' }}>
+            eternal <Text style={{ fontWeight: '500' }}>{t(VARIANT_META[VARIANT].short)}</Text>
+          </Text>
           <H1>{phase === 'mfa' ? t('Potwierdź logowanie') : t('Zaloguj się')}</H1>
         </View>
         {error ? <Notice kind="danger">{error}</Notice> : null}
         {phase === 'mfa' ? (
           <Card>
+            {me?.mfa && !me.mfa.enrolled ? <Notice kind="warn">{t('Personel loguje się dwuetapowo. Włącz kod z aplikacji uwierzytelniającej w panelu w przeglądarce (Konto → Bezpieczeństwo), potem wróć tutaj.')}</Notice> : null}
             <P>{t('Wpisz 6-cyfrowy kod z aplikacji uwierzytelniającej.')}</P>
             <Field label={t('Kod z aplikacji')} value={code} onChangeText={setCode} keyboardType="number-pad" maxLength={6} autoComplete="one-time-code" textContentType="oneTimeCode" />
             <Button title={t('Potwierdź')} loading={busy} disabled={code.length !== 6} onPress={() => void run(() => verifyMfa(code))} />
@@ -52,7 +56,11 @@ export default function LoginScreen() {
             <Field label={t('E-mail')} value={email} onChangeText={setEmail} keyboardType="email-address" autoCapitalize="none" autoComplete="email" textContentType="username" />
             <Field label={t('Hasło')} value={password} onChangeText={setPassword} secureTextEntry autoComplete="current-password" textContentType="password" />
             <Button title={t('Zaloguj się')} loading={busy} disabled={!email || !password} onPress={() => void run(() => login(email.trim(), password))} />
-            <Button title={t('Nie mam konta / nie pamiętam hasła')} variant="ghost" onPress={() => void Linking.openURL(`${API_URL}/logowanie`)} />
+            {STAFF_APP ? (
+              <Button title={t('Nie pamiętam hasła')} variant="ghost" onPress={() => void Linking.openURL(`${API_URL}/panel/logowanie?app=${VARIANT_META[VARIANT].webApp}`)} />
+            ) : (
+              <Button title={t('Nie mam konta / nie pamiętam hasła')} variant="ghost" onPress={() => void Linking.openURL(`${API_URL}/logowanie`)} />
+            )}
           </Card>
         )}
         <Link href="/crisis" asChild>

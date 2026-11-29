@@ -3,7 +3,14 @@
  * bez sieci (A5.12) — sama aplikacja (strona i skrypty), nigdy dane z /api: kopię danych na wypadek braku
  * internetu aplikacja trzyma osobno, tylko na życzenie pacjenta.
  */
-const SHELL = 'eternal-shell-v1';
+const SHELL = 'eternal-shell-v2';
+
+/** Trzy wejścia (Pacjent / Placówka / Lekarz) mają osobny manifest w HTML — kopia strony bez sieci osobno dla każdego. */
+function shellKey(url) {
+  const m = /^\/(placowka|lekarz)\//.exec(url.pathname);
+  const app = m ? m[1] : url.pathname.startsWith('/panel') ? (url.searchParams.get('app') === 'lekarz' ? 'lekarz' : 'placowka') : 'pacjent';
+  return `/?__shell=${app}`;
+}
 
 self.addEventListener('install', (event) => {
   self.skipWaiting();
@@ -33,11 +40,11 @@ self.addEventListener('fetch', (event) => {
         .then((res) => {
           if (res.ok) {
             const copy = res.clone();
-            caches.open(SHELL).then((c) => c.put('/', copy));
+            caches.open(SHELL).then((c) => c.put(shellKey(url), copy));
           }
           return res;
         })
-        .catch(() => caches.match('/')),
+        .catch(async () => (await caches.match(shellKey(url))) || caches.match('/')),
     );
     return;
   }

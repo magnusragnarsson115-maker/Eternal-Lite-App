@@ -26,6 +26,9 @@ import { partnerRoutes } from './routes/partners.js';
 import { profileRoutes } from './routes/profiles.js';
 import { programRoutes } from './routes/programs.js';
 import { partnerApiRoutes } from './routes/partnerApi.js';
+import { websiteRoutes } from './routes/website.js';
+import { entryRoutes } from './routes/entries.js';
+import { htmlForUrl } from './services/entries.js';
 import { familyRoutes } from './routes/family.js';
 import { healthRoutes } from './routes/health.js';
 import { fhirRoutes } from './routes/fhir.js';
@@ -212,6 +215,8 @@ export async function buildApp(opts: { logger?: boolean } = {}): Promise<Fastify
   await app.register(profileRoutes);
   await app.register(programRoutes);
   await app.register(partnerApiRoutes);
+  await app.register(websiteRoutes);
+  await app.register(entryRoutes);
   await app.register(staffRoutes);
   await app.register(adminRoutes);
   await app.register(fhirRoutes);
@@ -240,7 +245,8 @@ export async function buildApp(opts: { logger?: boolean } = {}): Promise<Fastify
       if (req.url.startsWith('/api/') || req.url.startsWith('/fhir/') || req.url.startsWith('/assets/') || !['GET', 'HEAD'].includes(req.method)) {
         return reply.status(404).send({ error: 'not_found' });
       }
-      return reply.type('text/html').send(fs.readFileSync(path.join(dist, 'index.html')));
+      // osobny manifest, ikona i kolor dla wejścia Pacjent / Placówka / Lekarz (services/entries.ts)
+      return reply.type('text/html').send(htmlForUrl(fs.readFileSync(path.join(dist, 'index.html'), 'utf8'), req.url));
     });
   } else {
     app.setNotFoundHandler((_req, reply) => reply.status(404).send({ error: 'not_found' }));

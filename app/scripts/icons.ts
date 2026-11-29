@@ -1,14 +1,18 @@
-/** Generuje ikony PNG aplikacji (PWA) z web/public/icon.svg. Użycie: npx tsx scripts/icons.ts */
+/** Generuje ikony PNG aplikacji (PWA): ogólna z web/public/icon.svg i trzy wejścia z web/public/apps/*.svg. Użycie: npx tsx scripts/icons.ts */
 import { chromium } from '@playwright/test';
 import fs from 'node:fs';
 
-const svg = fs.readFileSync('web/public/icon.svg', 'utf8');
 const browser = await chromium.launch({ executablePath: process.env.CHROMIUM_PATH }).catch(() => chromium.launch());
-for (const size of [192, 512]) {
-  const page = await browser.newPage({ viewport: { width: size, height: size } });
-  await page.setContent(`<html><body style="margin:0;background:transparent">${svg.replace('<svg ', `<svg width="${size}" height="${size}" `)}</body></html>`);
-  await page.screenshot({ path: `web/public/icon-${size}.png`, omitBackground: true });
-  await page.close();
-}
+const render = async (svgPath: string, out: (size: number) => string) => {
+  const svg = fs.readFileSync(svgPath, 'utf8');
+  for (const size of [192, 512]) {
+    const page = await browser.newPage({ viewport: { width: size, height: size } });
+    await page.setContent(`<html><body style="margin:0;background:transparent">${svg.replace('<svg ', `<svg width="${size}" height="${size}" `)}</body></html>`);
+    await page.screenshot({ path: out(size), omitBackground: true });
+    await page.close();
+  }
+};
+await render('web/public/icon.svg', (s) => `web/public/icon-${s}.png`);
+for (const app of ['pacjent', 'placowka', 'lekarz']) await render(`web/public/apps/${app}.svg`, (s) => `web/public/apps/${app}-${s}.png`);
 await browser.close();
 console.log('ok');

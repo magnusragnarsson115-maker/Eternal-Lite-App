@@ -8,6 +8,7 @@ import type { Me } from './types';
 import { clearDownloads } from './files';
 import { setActiveProfile } from './profile';
 import { clearOffline } from './offline';
+import { STAFF_APP, VARIANT } from './variant';
 
 /** Blokada po powrocie z tła: po tylu sekundach wymagamy biometrii albo PIN-u. */
 const LOCK_AFTER_SECONDS = 60;
@@ -55,7 +56,7 @@ export function SessionProvider({ children }: { children: ReactNode }) {
     if (m.mfa?.required) return setPhase('mfa');
     if (!(await secure.hasPin())) return setPhase('pin-setup');
     setPhase('ready');
-    void registerPush();
+    if (!STAFF_APP) void registerPush();
   }, []);
 
   // start: sprawdzenie wymaganej wersji (A18.7), potem sesja z tokenu w schowku systemu
@@ -102,7 +103,8 @@ export function SessionProvider({ children }: { children: ReactNode }) {
     phase,
     me,
     login: async (email, password) => {
-      const m = await post<Me>('/api/auth/login', { email, password, client: 'mobile' });
+      // wariant aplikacji: serwer odrzuca konto innej grupy (wrong_app) i wydaje token personelowi tylko w aplikacji Placówka / Lekarz
+      const m = await post<Me>('/api/auth/login', { email, password, client: 'mobile', app: VARIANT });
       if (!m.token) throw new ApiError(400, 'staff_use_password');
       await secure.setToken(m.token);
       await afterAuth(m);
@@ -115,11 +117,11 @@ export function SessionProvider({ children }: { children: ReactNode }) {
       await secure.setPin(pin);
       await secure.setBiometrics(biometrics);
       setPhase('ready');
-      void registerPush();
+      if (!STAFF_APP) void registerPush();
     },
     unlock: () => {
       setPhase('ready');
-      void registerPush();
+      if (!STAFF_APP) void registerPush();
     },
     logout: async () => {
       await post('/api/auth/logout').catch(() => undefined);

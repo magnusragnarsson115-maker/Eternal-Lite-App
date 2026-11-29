@@ -10,13 +10,17 @@ import { useSession } from '../session';
 import type { Me } from '../types';
 import { BrandMark, Button, Checkbox, DemoBanner, FullText, Notice, Segmented, TextField } from '../ui';
 import { TextSizeButton } from '../shared/AccountCards';
+import { APP_META, explicitStaffApp, useStaffApp } from '../lib/appMode';
+import { InstallBanner } from '../entry/EntryPages';
+import { ApiError } from '../api';
 
 export function landingFor(me: Me | undefined): string {
   if (!me?.authenticated) return '/logowanie';
   const staff = me.user?.staff;
   if (me.mfa?.required || me.mfa?.enrollRequired) return staff ? '/panel/mfa' : '/mfa';
   if (staff && me.user?.mustChangePassword) return '/panel/zmiana-hasla';
-  return staff ? '/panel' : '/';
+  // aplikacja Eternal Lekarz otwiera panel w widoku lekarza
+  return staff ? (explicitStaffApp() === 'lekarz' ? '/panel?app=lekarz' : '/panel') : '/';
 }
 
 function AuthLayout({ children, staff }: { children: ReactNode; staff?: boolean }) {
@@ -30,7 +34,7 @@ function AuthLayout({ children, staff }: { children: ReactNode; staff?: boolean 
           <div className="brand">
             <BrandMark size={36} />
             <span className="brand-name" style={{ color: '#fff' }}>
-              eternal <em style={{ color: 'rgba(255,255,255,.7)' }}>{staff ? 'Doctor' : 'Pacjent'}</em>
+              eternal <em style={{ color: 'rgba(255,255,255,.7)' }}>{staff ? (explicitStaffApp() === 'lekarz' ? t('Lekarz') : t('Placówka')) : t('Pacjent')}</em>
             </span>
           </div>
           <div>
@@ -95,8 +99,12 @@ export function LoginPage({ staff }: { staff?: boolean }) {
   const nav = useNavigate();
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
+  // trzy osobne aplikacje: z wejścia placówki/lekarza serwer sprawdza, czy konto pasuje do aplikacji
+  const staffApp = useStaffApp();
+  const explicit = staff ? explicitStaffApp() : undefined;
+  const appParam = explicit ? (explicit === 'lekarz' ? 'doctor' : 'clinic') : undefined;
   const login = useMutation({
-    mutationFn: (cred?: { email: string; password: string }) => post<Me>('/api/auth/login', cred ?? { email, password }),
+    mutationFn: (cred?: { email: string; password: string }) => post<Me>('/api/auth/login', { ...(cred ?? { email, password }), ...(appParam ? { app: appParam } : {}) }),
     onSuccess: (m) => {
       setMe(m);
       nav(landingFor(m), { replace: true });
@@ -123,10 +131,10 @@ export function LoginPage({ staff }: { staff?: boolean }) {
   };
   return (
     <AuthLayout staff={staff}>
-      <h1>{staff ? t('Logowanie personelu') : t('Zaloguj się')}</h1>
+      <h1>{staff ? (explicit ? t('{app} — logowanie', { app: APP_META[staffApp].name }) : t('Logowanie personelu')) : t('Zaloguj się')}</h1>
       <p className="muted">{staff ? t('Dostęp dla lekarzy, rejestracji i administratorów placówki.') : t('Zaloguj się, aby zarządzać wizytami i zobaczyć wyniki.')}</p>
       <form className="stack" onSubmit={submit} noValidate style={{ marginTop: 16 }}>
-        {login.isError && <Notice kind="danger">{errorMessage(login.error, t)}</Notice>}
+        {login.isError && <Notice kind="danger">{errorMessage(login.error, t)} <WrongAppLink error={login.error} /></Notice>}
         <TextField label={t('E-mail')} type="email" autoComplete="username" value={email} onChange={(e) => setEmail(e.target.value)} required />
         <TextField label={t('Hasło')} type="password" autoComplete="current-password" value={password} onChange={(e) => setPassword(e.target.value)} required />
         <Button type="submit" block loading={login.isPending} icon={<Lock size={18} />}>
@@ -143,6 +151,10 @@ export function LoginPage({ staff }: { staff?: boolean }) {
             {t('Pracujesz w placówce?')} <Link to="/panel/logowanie">{t('Przejdź do panelu personelu')}</Link>
           </p>
         )}
+        <InstallBanner app={staff ? staffApp : 'pacjent'} />
+        <p className="small muted" style={{ margin: 0 }}>
+          <Link to="/strona">{t('O Eternal: aplikacje, cennik, kontakt')}</Link>
+        </p>
         {config?.demoMode && (
           <Notice kind="info" title={t('Konta demonstracyjne')}>
             <div className="btn-row" style={{ marginBottom: 8 }}>
@@ -171,6 +183,14 @@ export function LoginPage({ staff }: { staff?: boolean }) {
       </form>
     </AuthLayout>
   );
+}
+
+/** Konto pasuje do innej aplikacji (Pacjent / Placówka / Lekarz) — link do właściwej. */
+function WrongAppLink({ error }: { error: unknown }) {
+  const { t } = useI18n();
+  if (!(error instanceof ApiError) || error.code !== 'wrong_app') return null;
+  const use = (error.details as { use?: string } | undefined)?.use;
+  return use === 'patient' ? <a href="/?app=pacjent">{t('Otwórz Eternal Pacjent')}</a> : <a href="/panel/logowanie?app=placowka">{t('Otwórz Eternal Placówka')}</a>;
 }
 
 function AltLogin({ email }: { email: string }) {
@@ -462,6 +482,9 @@ export function RegisterPage() {
             />
           ))}
           <p className="small muted">{t('Administratorem danych jest placówka medyczna. Kontakt z inspektorem ochrony danych: {c}.', { c: config?.clinic.privacyContact || '—' })}</p>
+          <p className="small">
+            <a href="/strona/regulamin" target="_blank" rel="noopener">{t('Regulamin')}</a> · <a href="/strona/prywatnosc" target="_blank" rel="noopener">{t('Polityka prywatności')}</a> · <a href="/strona/zgody" target="_blank" rel="noopener">{t('Zgody')}</a>
+          </p>
         </fieldset>
         {(localError || reg.isError) && (
           <Notice kind="danger">

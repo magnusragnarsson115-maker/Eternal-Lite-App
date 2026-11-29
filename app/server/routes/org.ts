@@ -311,11 +311,18 @@ export async function orgRoutes(app: FastifyInstance): Promise<void> {
   });
 
   // kontrolowana dystrybucja aktualizacji aplikacji mobilnej (A18.7); aktualizacje JS — kanały EAS Update z wdrożeniem procentowym
-  app.get('/api/public/app-version', async () => ({
-    minimum: config.mobile.minVersion,
-    latest: config.mobile.latestVersion,
-    storeUrl: { ios: config.mobile.iosStoreUrl || undefined, android: config.mobile.androidStoreUrl || undefined },
-  }));
+  app.get('/api/public/app-version', async (req) => {
+    // ?app=clinic|doctor — aplikacja Eternal Placówka / Eternal Lekarz ma własne wpisy w sklepach
+    const { app: variant } = query(req, z.object({ app: z.enum(['patient', 'clinic', 'doctor']).optional() }));
+    const own = (v: 'patient' | 'clinic' | 'doctor') =>
+      v === 'patient' ? { ios: config.mobile.iosStoreUrl || undefined, android: config.mobile.androidStoreUrl || undefined } : { ios: config.mobile.stores[v].ios || undefined, android: config.mobile.stores[v].android || undefined };
+    return {
+      minimum: config.mobile.minVersion,
+      latest: config.mobile.latestVersion,
+      storeUrl: own(variant ?? 'patient'),
+      stores: { patient: own('patient'), clinic: own('clinic'), doctor: own('doctor') },
+    };
+  });
 
   app.get('/api/public/texts', async (req) => {
     const q = query(req, z.object({ lang: z.enum(['pl', 'en']).default('pl') }));

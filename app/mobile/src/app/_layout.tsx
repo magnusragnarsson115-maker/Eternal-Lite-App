@@ -10,6 +10,7 @@ import { SessionProvider, useSession } from '../lib/session';
 import { useColors } from '../lib/theme';
 import { setA11y } from '../lib/a11y';
 import { queryClient } from '../lib/query';
+import { STAFF_APP } from '../lib/variant';
 
 
 export default function RootLayout() {
@@ -50,6 +51,9 @@ function Gate() {
     );
   }
   const ready = phase === 'ready';
+  // trzy osobne aplikacje: Eternal Pacjent ma ekrany pacjenta, Eternal Placówka / Eternal Lekarz — ekrany personelu
+  const patientReady = ready && !STAFF_APP;
+  const staffReady = ready && STAFF_APP;
   return (
     <>
       <StatusBar style="auto" />
@@ -66,13 +70,20 @@ function Gate() {
         <Stack.Protected guard={phase === 'locked'}>
           <Stack.Screen name="lock" options={{ headerShown: false }} />
         </Stack.Protected>
+        <Stack.Protected guard={staffReady}>
+          <Stack.Screen name="(staff)" options={{ headerShown: false }} />
+          <Stack.Screen name="staff-visit/[id]" options={{ title: t('Przygotowanie wizyty') }} />
+          <Stack.Screen name="staff-thread/[id]" options={{ title: t('Wiadomość') }} />
+        </Stack.Protected>
         <Stack.Protected guard={ready}>
+          <Stack.Screen name="security" options={{ title: t('Bezpieczeństwo konta') }} />
+          <Stack.Screen name="devices" options={{ title: t('Zalogowane urządzenia') }} />
+        </Stack.Protected>
+        <Stack.Protected guard={patientReady}>
           <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
           <Stack.Screen name="intake/[id]" options={{ title: t('Sprawdź odczyt') }} />
           <Stack.Screen name="card/[id]" options={{ title: t('Karta „Po wizycie”') }} />
           <Stack.Screen name="sos" options={{ title: t('Ratunek') }} />
-          <Stack.Screen name="security" options={{ title: t('Bezpieczeństwo konta') }} />
-          <Stack.Screen name="devices" options={{ title: t('Zalogowane urządzenia') }} />
           <Stack.Screen name="about" options={{ title: t('Do czego służy aplikacja') }} />
           <Stack.Screen name="delete-data" options={{ title: t('Usuń moje dane') }} />
           <Stack.Screen name="measurements" options={{ title: t('Pomiary') }} />
