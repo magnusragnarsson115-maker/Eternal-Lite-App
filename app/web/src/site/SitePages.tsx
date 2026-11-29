@@ -1,7 +1,7 @@
 import { useMutation, useQuery } from '@tanstack/react-query';
 import { ArrowRight, Calculator, CheckCircle2, Download, Mail, Printer, Send, Smartphone } from 'lucide-react';
 import { useEffect, useMemo, useState, type FormEvent, type ReactNode } from 'react';
-import { Link, NavLink, Outlet, useParams, useSearchParams } from 'react-router-dom';
+import { Link, NavLink, Outlet, useLocation, useParams, useSearchParams } from 'react-router-dom';
 import { get, post } from '../api';
 import { errorMessage } from '../errors';
 import { useI18n } from '../i18n';
@@ -92,6 +92,17 @@ export function SiteLayout() {
   const { t, locale, setLocale } = useI18n();
   const site = useSite();
   const tx = useTx();
+  const { pathname } = useLocation();
+  // strona startowa i strona newslettera mają własny formularz — w stopce wtedy tylko link
+  const ownNewsletter = pathname.replace(/\/$/, '') === '/strona' || pathname.startsWith('/strona/newsletter');
+  const title = t('Eternal — aplikacje dla pacjenta, placówki i lekarza');
+  useEffect(() => {
+    const before = document.title;
+    document.title = title;
+    return () => {
+      document.title = before;
+    };
+  }, [title]);
   const nav = [
     { to: '/strona', label: t('Start'), end: true },
     { to: '/strona/aplikacje', label: t('Aplikacje') },
@@ -162,7 +173,13 @@ export function SiteLayout() {
           {site.data?.newsletterEnabled && (
             <div>
               <strong>{t('Newsletter')}</strong>
-              <NewsletterForm compact source="stopka" />
+              {ownNewsletter ? (
+                <p className="small">
+                  <Link to="/strona/newsletter">{t('Zapisz się na newsletter')}</Link>
+                </p>
+              ) : (
+                <NewsletterForm compact source="stopka" />
+              )}
             </div>
           )}
         </div>

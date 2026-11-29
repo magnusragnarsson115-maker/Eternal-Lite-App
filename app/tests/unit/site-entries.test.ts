@@ -5,7 +5,7 @@ import { createUser, findUserByFhirRef, updateUser } from '../../server/auth/use
 import { config } from '../../server/config.js';
 import { LEGAL_DOCS, PLANS } from '../../server/content/website.js';
 import { getDb } from '../../server/db.js';
-import { appForUrl, doctorSlug, htmlForUrl, slugify } from '../../server/services/entries.js';
+import { appForUrl, doctorSlug, htmlForUrl, slugify, withTitle } from '../../server/services/entries.js';
 import { Client, ORIGIN } from './client.js';
 import { orgFixture, PW } from './fixture.js';
 
@@ -33,6 +33,9 @@ describe('Strona projektu — treści', () => {
     expect(appForUrl('/lekarz/anna-nowicka')).toEqual({ app: 'lekarz', l: 'anna-nowicka' });
     expect(appForUrl('/placowka/centrum')).toEqual({ app: 'placowka', o: 'centrum' });
     expect(appForUrl('/placowka/%E0%A4%A')).toEqual({ app: 'placowka', o: '%E0%A4%A' });
+    expect(withTitle('lek.', 'lek. Anna Nowicka')).toBe('lek. Anna Nowicka');
+    expect(withTitle('dr n. med.', 'Piotr Zieliński')).toBe('dr n. med. Piotr Zieliński');
+    expect(withTitle(undefined, 'Jan Kowalski')).toBe('Jan Kowalski');
     const html = '<head><meta name="theme-color" content="#0e6f78" /><link rel="icon" href="/icon.svg" type="image/svg+xml" /><link rel="manifest" href="/manifest.webmanifest" /><title>Eternal</title></head>';
     const out = htmlForUrl(html, '/lekarz/anna-nowicka');
     expect(out).toContain('href="/manifest/lekarz.webmanifest?l=anna-nowicka"');

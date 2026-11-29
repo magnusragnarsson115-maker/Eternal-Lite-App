@@ -111,7 +111,7 @@ export async function doctorEntry(key: string): Promise<DoctorEntry | undefined>
   for (const org of await listOrganizations()) {
     const list = await runInScope({ orgId: org.id }, () => listPractitioners());
     const p = list.find((x) => x.id.toLowerCase() === k) ?? list.find((x) => doctorSlug(x.name) === k);
-    if (p) return { key: doctorSlug(p.name) || p.id, practitionerId: p.id, name: `${p.prefix ? `${p.prefix} ` : ''}${p.name}`.trim(), specialty: p.specialty, orgId: org.id, orgName: getClinicSettings(org.id).name || org.name, orgKey: slugify(org.name) };
+    if (p) return { key: doctorSlug(p.name) || p.id, practitionerId: p.id, name: withTitle(p.prefix, p.name), specialty: p.specialty, orgId: org.id, orgName: getClinicSettings(org.id).name || org.name, orgKey: slugify(org.name) };
   }
   return undefined;
 }
@@ -189,6 +189,12 @@ export function appForUrl(url: string): { app: AppId; o?: string; l?: string } {
   return { app: 'pacjent' };
 }
 
+/** „lek. Anna Nowicka” — tytuł tylko raz, także gdy jest już zapisany w nazwisku z katalogu. */
+export function withTitle(prefix: string | undefined, name: string): string {
+  const p = prefix?.trim();
+  return (p && !name.trim().toLowerCase().startsWith(p.toLowerCase()) ? `${p} ${name}` : name).trim();
+}
+
 export function htmlForUrl(html: string, url: string): string {
   const { app, o, l } = appForUrl(url);
   const def = APPS[app];
@@ -217,7 +223,7 @@ export async function entriesForOrg(orgId: string) {
     doctors: await Promise.all(
       doctors.map(async (d) => {
         const url = `${base}/lekarz/${doctorSlug(d.name) || d.id}`;
-        return { practitionerId: d.id, name: `${d.prefix ? `${d.prefix} ` : ''}${d.name}`.trim(), specialty: d.specialty, profession: d.profession, url, qr: await qr(url) };
+        return { practitionerId: d.id, name: withTitle(d.prefix, d.name), specialty: d.specialty, profession: d.profession, url, qr: await qr(url) };
       }),
     ),
     mobile: { iosStoreUrl: config.mobile.iosStoreUrl || undefined, androidStoreUrl: config.mobile.androidStoreUrl || undefined },

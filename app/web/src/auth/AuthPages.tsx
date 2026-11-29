@@ -69,7 +69,7 @@ function AuthLayout({ children, staff }: { children: ReactNode; staff?: boolean 
             <Link to={staff ? '/panel/logowanie' : '/logowanie'} className="brand">
               <BrandMark />
               <span className="brand-name">
-                eternal <em>{staff ? 'Doctor' : 'Pacjent'}</em>
+                eternal <em>{staff ? (explicitStaffApp() === 'lekarz' ? t('Lekarz') : t('Placówka')) : t('Pacjent')}</em>
               </span>
             </Link>
             <div className="btn-row" style={{ flexWrap: 'nowrap' }}>
@@ -112,14 +112,16 @@ export function LoginPage({ staff }: { staff?: boolean }) {
   });
   if (me?.authenticated && !login.isPending) return <Navigate to={landingFor(me)} replace />;
   // tryb demonstracyjny: wejście jednym kliknięciem na konta fikcyjne (pokaz dla klinik i inwestorów)
+  // Eternal Lekarz przyjmuje tylko konta z rolą lekarza — rejestracja i administrator logują się w Eternal Placówka
+  const doctorApp = explicit === 'lekarz';
   const demoAccounts = staff
     ? [
-        { email: 'anna.nowicka@eternal.local', label: t('Lekarz (interna)') },
-        { email: 'piotr.zielinski@eternal.local', label: t('Lekarz (kardiologia)') },
-        { email: 'recepcja@eternal.local', label: t('Rejestracja') },
-        { email: 'admin@eternal.local', label: t('Administrator') },
-        { email: 'joanna.malinowska@eternal.local', label: t('Lekarka (klinika estetyczna)') },
-      ]
+        { email: 'anna.nowicka@eternal.local', label: t('Lekarz (interna)'), doctor: true },
+        { email: 'piotr.zielinski@eternal.local', label: t('Lekarz (kardiologia)'), doctor: true },
+        { email: 'recepcja@eternal.local', label: t('Rejestracja'), doctor: false },
+        { email: 'admin@eternal.local', label: t('Administrator'), doctor: false },
+        { email: 'joanna.malinowska@eternal.local', label: t('Lekarka (klinika estetyczna)'), doctor: true },
+      ].filter((a) => !doctorApp || a.doctor)
     : [
         { email: 'pacjent@eternal.local', label: t('Pacjentka Anna Kowalska') },
         { email: 'maria@eternal.local', label: t('Pacjentka Maria (tożsamość niepotwierdzona)') },
@@ -132,7 +134,9 @@ export function LoginPage({ staff }: { staff?: boolean }) {
   return (
     <AuthLayout staff={staff}>
       <h1>{staff ? (explicit ? t('{app} — logowanie', { app: APP_META[staffApp].name }) : t('Logowanie personelu')) : t('Zaloguj się')}</h1>
-      <p className="muted">{staff ? t('Dostęp dla lekarzy, rejestracji i administratorów placówki.') : t('Zaloguj się, aby zarządzać wizytami i zobaczyć wyniki.')}</p>
+      <p className="muted">
+        {staff ? (doctorApp ? t('Aplikacja dla lekarzy: własna kolejka pacjentów, wizyty i wiadomości.') : t('Dostęp dla lekarzy, rejestracji i administratorów placówki.')) : t('Zaloguj się, aby zarządzać wizytami i zobaczyć wyniki.')}
+      </p>
       <form className="stack" onSubmit={submit} noValidate style={{ marginTop: 16 }}>
         {login.isError && <Notice kind="danger">{errorMessage(login.error, t)} <WrongAppLink error={login.error} /></Notice>}
         <TextField label={t('E-mail')} type="email" autoComplete="username" value={email} onChange={(e) => setEmail(e.target.value)} required />
@@ -165,7 +169,7 @@ export function LoginPage({ staff }: { staff?: boolean }) {
               ))}
             </div>
             <p className="small" style={{ margin: 0 }}>
-              {staff ? 'recepcja@eternal.local · anna.nowicka@eternal.local · admin@eternal.local' : 'pacjent@eternal.local · maria@eternal.local'}
+              {staff ? (doctorApp ? 'anna.nowicka@eternal.local · piotr.zielinski@eternal.local' : 'recepcja@eternal.local · anna.nowicka@eternal.local · admin@eternal.local') : 'pacjent@eternal.local · maria@eternal.local'}
               <br />
               {t('Hasło')}: <span className="mono">Eternal-Demo-2026</span>
               {staff && (
