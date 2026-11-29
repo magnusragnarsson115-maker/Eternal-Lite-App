@@ -1,0 +1,129 @@
+# Medplum (otwarty serwer FHIR R4, Apache-2.0) jako magazyn danych klinicznych Eternal — na tym samym serwerze.
+#
+#   ./deploy/eternal.sh install --fhir medplum        (instalator dopisuje ten plik do COMPOSE_FILE w .env,
+#                                                     losuje hasła bazy i Redis, zakłada projekt „Eternal”
+#                                                     i klienta API w Medplum, zmienia domyślne hasło administratora)
+#
+# Medplum nie ma portów na zewnątrz — działa w sieci wewnętrznej i rozmawia tylko z kontenerem Eternal.
+# Wersje przypięte do sprawdzonych z Eternal (2026-11): medplum-server 5.2.18, PostgreSQL 16, Valkey 8.1.11.
+# Kopia zapasowa (./deploy/eternal.sh backup) dokłada zrzut bazy Medplum (pg_dump) i pliki binarne.
+
+x-logging: &logging
+  driver: json-file
+  options:
+    max-size: "10m"
+    max-file: "5"
+
+services:
+  eternal:
+    environment:
+      FHIR_BACKEND: medplum
+      MEDPLUM_BASE_URL: http://medplum-server:8103/
+    depends_on:
+      medplum-server:
+        condition: service_healthy
+    networks:
+      - default
+      - medplum
+
+  medplum-postgres:
+    image: postgres:16
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: medplum
+      POSTGRES_DB: medplum
+      POSTGRES_PASSWORD: ${MEDPLUM_DB_PASSWORD:?ustaw MEDPLUM_DB_PASSWORD w .env (instalator losuje)}
+    command:
+      - postgres
+      - -c
+      - statement_timeout=60000
+      - -c
+      - default_transaction_isolation=REPEATABLE READ
+    volumes:
+      - medplum-postgres:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U medplum -d medplum"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+    networks:
+      - medplum
+    logging: *logging
+
+  medplum-redis:
+    image: valkey/valkey:8.1.11
+    restart: unless-stopped
+    command: ["valkey-server", "--requirepass", "${MEDPLUM_REDIS_PASSWORD:?ustaw MEDPLUM_REDIS_PASSWORD w .env (instalator losuje)}", "--appendonly", "yes"]
+    volumes:
+      - medplum-redis:/data
+    healthcheck:
+      test: ["CMD-SHELL", "valkey-cli -a \"$$REDIS_PW\" ping | grep -q PONG"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+    environment:
+      REDIS_PW: ${MEDPLUM_REDIS_PASSWORD}
+    networks:
+      - medplum
+    logging: *logging
+
+  medplum-server:
+    image: medplum/medplum-server:5.2.18
+    restart: unless-stopped
+    command: ["env"]
+    depends_on:
+      medplum-postgres:
+        condition: service_healthy
+      medplum-redis:
+        condition: service_healthy
+    environment:
+      MEDPLUM_PORT: 8103
+      MEDPLUM_BASE_URL: http://medplum-server:8103/
+      MEDPLUM_APP_BASE_URL: http://medplum-server:8103/
+      MEDPLUM_STORAGE_BASE_URL: http://medplum-server:8103/storage/
+      MEDPLUM_DATABASE_HOST: medplum-postgres
+      MEDPLUM_DATABASE_PORT: 5432
+      MEDPLUM_DATABASE_DBNAME: medplum
+      MEDPLUM_DATABASE_USERNAME: medplum
+      MEDPLUM_DATABASE_PASSWORD: ${MEDPLUM_DB_PASSWORD}
+      MEDPLUM_REDIS_HOST: medplum-redis
+      MEDPLUM_REDIS_PORT: 6379
+      MEDPLUM_REDIS_PASSWORD: ${MEDPLUM_REDIS_PASSWORD}
+      MEDPLUM_BINARY_STORAGE: file:./binary/
+      MEDPLUM_SIGNING_KEY_ID: ${MEDPLUM_SIGNING_KEY_ID:-eternal}
+      MEDPLUM_SUPPORT_EMAIL: '"Eternal" <security@localhost>'
+      MEDPLUM_MAX_JSON_SIZE: 1mb
+      MEDPLUM_MAX_BATCH_SIZE: 50mb
+      MEDPLUM_VM_CONTEXT_BOTS_ENABLED: "false"
+      MEDPLUM_ALLOWED_ORIGINS: http://medplum-server:8103
+      MEDPLUM_INTROSPECTION_ENABLED: "false"
+      MEDPLUM_SHUTDOWN_TIMEOUT_MILLISECONDS: 30000
+      # jedna placówka w sieci wewnętrznej: limit punktów FHIR na minutę wyższy niż domyślne 50 000
+      # (pierwszy zapis danych pokazowych i import przekraczają domyślny limit); Eternal i tak ponawia po 429
+      MEDPLUM_DEFAULT_FHIR_QUOTA: ${MEDPLUM_FHIR_QUOTA:-500000}
+    volumes:
+      - medplum-binary:/usr/src/medplum/binary
+    expose:
+      - "8103"
+    healthcheck:
+      # obraz nie ma curl ani powłoki — sprawdzenie przez fetch w Node
+      test: ["CMD", "node", "-e", "fetch('http://localhost:8103/healthcheck').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))"]
+      interval: 15s
+      timeout: 10s
+      retries: 20
+      start_period: 60s
+    networks:
+      # baza i Redis tylko w sieci wewnętrznej; serwer Medplum dodatkowo w sieci domyślnej (ruch wychodzący, m.in.
+      # sprawdzanie haseł w HIBP przy zmianie hasła administratora) — bez portów przychodzących
+      - medplum
+      - default
+    logging: *logging
+
+networks:
+  medplum:
+    internal: true
+
+volumes:
+  medplum-postgres:
+  medplum-redis:
+  medplum-binary:
