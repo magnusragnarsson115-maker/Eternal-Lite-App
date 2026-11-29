@@ -19,6 +19,9 @@
   cursor: pointer;
 }
 .pg-fab:focus-visible { outline: 3px solid var(--focus); outline-offset: 2px; }
+/* podgląd jednej aplikacji: mały okrągły przycisk, żeby nie zasłaniał ekranu */
+.pg-fab.mini { padding: 0; width: 40px; height: 40px; justify-content: center; border-radius: 50%; opacity: 0.85; }
+.pg-fab.mini:hover { opacity: 1; }
 @media (min-width: 900px) { .pg-fab { bottom: 16px; } }
 
 .pg-panel {

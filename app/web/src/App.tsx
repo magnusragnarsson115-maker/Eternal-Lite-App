@@ -59,7 +59,9 @@ const StaffInviteAcceptPage = lazy(() => import('./link/LinkPages').then((m) => 
 const MagicLinkPage = lazy(() => import('./link/LinkPages').then((m) => ({ default: m.MagicLinkPage })));
 const site = () => import('./site/SitePages');
 const SiteLayout = lazy(() => site().then((m) => ({ default: m.SiteLayout })));
-const SiteHomePage = lazy(() => site().then((m) => ({ default: m.SiteHomePage })));
+const siteMk = () => import('./site/SiteMarketing');
+const SiteHomePage = lazy(() => siteMk().then((m) => ({ default: m.SiteHomePage })));
+const SiteFeaturesPage = lazy(() => siteMk().then((m) => ({ default: m.SiteFeaturesPage })));
 const SiteAppsPage = lazy(() => site().then((m) => ({ default: m.SiteAppsPage })));
 const SitePricingPage = lazy(() => site().then((m) => ({ default: m.SitePricingPage })));
 const SiteEconomicsPage = lazy(() => site().then((m) => ({ default: m.SiteEconomicsPage })));
@@ -115,6 +117,7 @@ export function App() {
       <Route path="/lekarz/:key" element={<DoctorEntryPage />} />
       <Route path="/strona" element={<SiteLayout />}>
         <Route index element={<SiteHomePage />} />
+        <Route path="funkcje" element={<SiteFeaturesPage />} />
         <Route path="aplikacje" element={<SiteAppsPage />} />
         <Route path="cennik" element={<SitePricingPage />} />
         <Route path="ekonomia" element={<SiteEconomicsPage />} />

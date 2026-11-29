@@ -27,6 +27,7 @@ export const EN_R8: Record<string, string> = {
   // strona — układ
   'Aplikacje': 'Apps',
   'Cennik': 'Pricing',
+  'Funkcje': 'Features',
   'Ekonomia projektu': 'Project economics',
   'Instrukcja': 'Guide',
   'Wersja pokazowa — dane fikcyjne.': 'Demo version — fictitious data.',

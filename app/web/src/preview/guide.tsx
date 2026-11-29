@@ -398,7 +398,8 @@ function markSeen(): void {
 }
 
 export function PreviewGuide({ data }: { data: PreviewData }) {
-  const [open, setOpen] = useState(() => !seen());
+  // podgląd jednej aplikacji (Pacjent, Placówka, Lekarz, Strona) pokazuje od razu aplikację — przewodnik tylko z przycisku
+  const [open, setOpen] = useState(() => !PREVIEW_APP && !seen());
   const [lang, setLang] = useState<Lang>(currentLang);
   const [busy, setBusy] = useState<string | null>(null);
   const [view, setView] = useState<'guide' | 'modules'>('guide');
@@ -461,8 +462,16 @@ export function PreviewGuide({ data }: { data: PreviewData }) {
   const tx = (x: Text) => x[lang];
   return (
     <>
-      <button type="button" className="pg-fab" aria-expanded={open} aria-controls="preview-guide" onClick={() => (open ? close() : setOpen(true))}>
-        <Compass size={18} aria-hidden /> {tx(UI.open)}
+      <button
+        type="button"
+        className={single ? 'pg-fab mini' : 'pg-fab'}
+        aria-expanded={open}
+        aria-controls="preview-guide"
+        aria-label={tx(UI.open)}
+        title={tx(UI.open)}
+        onClick={() => (open ? close() : setOpen(true))}
+      >
+        <Compass size={18} aria-hidden /> {single ? null : tx(UI.open)}
       </button>
       {open && (
         <aside id="preview-guide" className="pg-panel" role="dialog" aria-modal="false" aria-labelledby="pg-head">

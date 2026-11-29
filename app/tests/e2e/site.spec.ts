@@ -25,6 +25,30 @@ test.describe('Strona projektu', () => {
     await expect(page.getByText('art. 399', { exact: false })).toBeVisible();
   });
 
+  test('układ jak u systemów gabinetowych: zrzuty aplikacji, funkcje, cennik dla lekarza i placówki, FAQ, pokaz', async ({ page }) => {
+    await page.goto('/strona');
+    await expect(page.getByRole('heading', { level: 1 })).toContainText('Pacjent przychodzi z kompletem wyników');
+    await expect(page.locator('.mk-hero img').first()).toBeVisible();
+    await expect(page.getByRole('heading', { name: 'Najczęstsze pytania' })).toBeVisible();
+    await page.getByText('Czy to wyrób medyczny?').click();
+    await expect(page.getByText('Nie. Aplikacja pokazuje dane z datą i źródłem', { exact: false })).toBeVisible();
+
+    await page.getByRole('navigation').getByRole('link', { name: 'Funkcje' }).click();
+    await expect(page).toHaveURL(/\/strona\/funkcje$/);
+    await expect(page.locator('#scribe')).toBeVisible();
+    await expect(page.getByText('e-Recepta, e-Skierowanie, P1')).toBeVisible();
+
+    await page.goto('/strona/cennik');
+    await page.getByRole('tab', { name: 'Dla lekarza i gabinetu' }).click();
+    await expect(page.locator('.site-plans').getByRole('heading', { name: 'Solo' })).toBeVisible();
+    await expect(page.getByRole('heading', { name: 'Porównanie pakietów' })).toBeVisible();
+
+    await page.goto('/strona');
+    await page.locator('.mk-hero').getByRole('link', { name: 'Umów prezentację' }).click();
+    await expect(page).toHaveURL(/\/strona\/kontakt\?temat=demo$/);
+    await expect(page.getByLabel('Temat')).toHaveValue('demo');
+  });
+
   test('formularz kontaktowy i zapis na newsletter z podwójnym potwierdzeniem', async ({ page }) => {
     await page.goto('/strona/kontakt');
     await page.getByLabel('Imię i nazwisko').fill('Testowa Osoba');

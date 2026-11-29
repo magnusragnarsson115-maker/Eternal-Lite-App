@@ -8,6 +8,7 @@ import { useI18n } from '../i18n';
 import { APP_ICON } from '../lib/appIcons';
 import { useInstall } from '../lib/install';
 import { Badge, BrandMark, Button, Checkbox, Notice, QueryError, SelectField, Skeleton, TextArea, TextField } from '../ui';
+import { FAQ, PLAN_MATRIX } from './marketing';
 import './site.css';
 
 /**
@@ -106,6 +107,7 @@ export function SiteLayout() {
   }, [title]);
   const nav = [
     { to: '/strona', label: t('Start'), end: true },
+    { to: '/strona/funkcje', label: t('Funkcje') },
     { to: '/strona/aplikacje', label: t('Aplikacje') },
     { to: '/strona/cennik', label: t('Cennik') },
     ...(site.data?.economics ? [{ to: '/strona/ekonomia', label: t('Ekonomia projektu') }] : []),
@@ -199,62 +201,7 @@ function SiteSkeleton({ q }: { q: ReturnType<typeof useSite> }): ReactNode {
   return null;
 }
 
-// --- start -----------------------------------------------------------------------------------------------------------
-
-export function SiteHomePage() {
-  const { t } = useI18n();
-  const site = useSite();
-  return (
-    <div className="site-stack">
-      <section className="site-hero">
-        <h1>{t('Materiały od pacjenta, raport faktów, notatka i karta po wizycie — w jednym obiegu.')}</h1>
-        <p className="lead">{t('Eternal łączy pacjenta, placówkę i lekarza. Trzy osobne aplikacje, jedno konto i te same dane — bez oceniania wyników przez program.')}</p>
-        <div className="row">
-          <Link className="btn" to="/strona/kontakt">
-            {t('Umów pilotaż')} <ArrowRight size={16} aria-hidden />
-          </Link>
-          <Link className="btn secondary" to="/strona/aplikacje">
-            {t('Zobacz aplikacje')}
-          </Link>
-        </div>
-      </section>
-      <AppCards />
-      <section className="site-grid-3">
-        {[
-          { h: t('Dla placówki'), p: t('Zaproszenie z linkiem, komplet materiałów przed wizytą, programy badań kontrolnych, profile POZ, estetyka, longevity, endokrynologia.') },
-          { h: t('Dla lekarza'), p: t('Kolejka dnia, raport faktów ze źródłem każdej wartości, Scribe z notatką do zatwierdzenia, biomarkery z wielu laboratoriów.') },
-          { h: t('Dla pacjenta'), p: t('Wyniki i dokumenty w jednym miejscu, udostępnianie na czas, „Kto oglądał moje dane”, przypomnienia o badaniach.') },
-        ].map((x) => (
-          <div key={x.h} className="site-card">
-            <h3>{x.h}</h3>
-            <p>{x.p}</p>
-          </div>
-        ))}
-      </section>
-      <section className="site-card">
-        <h2>{t('Bezpieczeństwo i zgodność')}</h2>
-        <ul className="site-check">
-          <li>
-            <CheckCircle2 size={16} aria-hidden /> {t('Dane w standardzie FHIR R4, serwer w UE albo w placówce, dziennik każdego dostępu.')}
-          </li>
-          <li>
-            <CheckCircle2 size={16} aria-hidden /> {t('Granica wyrobu medycznego: aplikacja pokazuje dane i terminy, decyzje podejmuje lekarz.')}
-          </li>
-          <li>
-            <CheckCircle2 size={16} aria-hidden /> {t('Karta dla nabywcy AI według Poradnika Nabywcy AI w ochronie zdrowia.')}
-          </li>
-        </ul>
-      </section>
-      {site.data?.newsletterEnabled && (
-        <section className="site-card">
-          <h2>{t('Newsletter')}</h2>
-          <p className="muted">{t('Nowe funkcje, pilotaże i wydarzenia — nie częściej niż raz w miesiącu.')}</p>
-          <NewsletterForm source="start" />
-        </section>
-      )}
-    </div>
-  );
-}
+// strona główna i „Funkcje”: SiteMarketing.tsx
 
 function AppCards() {
   const { t } = useI18n();
@@ -348,20 +295,35 @@ export function SiteAppsPage() {
 
 // --- cennik -------------------------------------------------------------------------------------------------------------
 
+const PLAN_GROUPS: { id: 'lekarz' | 'placowka' | 'pacjent'; label: Text; plans: string[] }[] = [
+  { id: 'lekarz', label: { pl: 'Dla lekarza i gabinetu', en: 'For doctors and practices' }, plans: ['solo', 'small'] },
+  { id: 'placowka', label: { pl: 'Dla placówki', en: 'For clinics' }, plans: ['clinic', 'clinic-pro'] },
+  { id: 'pacjent', label: { pl: 'Dla pacjenta', en: 'For patients' }, plans: ['patient'] },
+];
+
 export function SitePricingPage() {
   const { t } = useI18n();
   const site = useSite();
   const tx = useTx();
   const money = useMoney();
+  const [group, setGroup] = useState<(typeof PLAN_GROUPS)[number]['id']>('placowka');
   const sk = SiteSkeleton({ q: site });
   if (sk) return sk;
   const p = site.data!.pricing;
+  const shown = p.plans.filter((x) => PLAN_GROUPS.find((g) => g.id === group)!.plans.includes(x.id));
+  const matrixPlans = p.plans.filter((x) => x.id !== 'patient');
   return (
     <div className="site-stack">
       <h1>{t('Cennik')}</h1>
-      <Notice kind="warn">{tx(p.note)}</Notice>
+      <div className="mk-tabs" role="tablist" aria-label={tx({ pl: 'Dla kogo', en: 'For whom' })}>
+        {PLAN_GROUPS.map((g) => (
+          <button key={g.id} type="button" role="tab" aria-selected={group === g.id} className={group === g.id ? 'on' : undefined} onClick={() => setGroup(g.id)}>
+            {tx(g.label)}
+          </button>
+        ))}
+      </div>
       <div className="site-plans">
-        {p.plans.map((plan) => (
+        {shown.map((plan) => (
           <div key={plan.id} className={`site-card site-plan${plan.highlight ? ' hl' : ''}`}>
             {plan.highlight && <Badge kind="primary">{t('najczęściej wybierany w analizie')}</Badge>}
             <h3>{plan.name}</h3>
@@ -377,9 +339,47 @@ export function SitePricingPage() {
                 </li>
               ))}
             </ul>
+            {plan.priceTo > 0 && (
+              <Link className="btn sm" to="/strona/kontakt?temat=cennik">
+                {t('Zapytaj o ofertę')}
+              </Link>
+            )}
           </div>
         ))}
       </div>
+      <Notice kind="warn">{tx(p.note)}</Notice>
+      <section className="site-card">
+        <h2>{tx({ pl: 'Porównanie pakietów', en: 'Plan comparison' })}</h2>
+        <div className="mk-table-wrap">
+          <table className="table mk-matrix">
+            <thead>
+              <tr>
+                <th scope="col">{tx({ pl: 'Funkcja', en: 'Feature' })}</th>
+                {matrixPlans.map((x) => (
+                  <th key={x.id} scope="col" className={x.highlight ? 'hl' : undefined}>
+                    {x.name}
+                  </th>
+                ))}
+              </tr>
+            </thead>
+            <tbody>
+              {PLAN_MATRIX.map((row) => (
+                <tr key={row.feature.pl}>
+                  <th scope="row">{tx(row.feature)}</th>
+                  {matrixPlans.map((x) => {
+                    const v = row.plans[x.id];
+                    return (
+                      <td key={x.id} className={x.highlight ? 'hl' : undefined}>
+                        {v === true ? <CheckCircle2 size={16} aria-label={tx({ pl: 'tak', en: 'yes' })} className="pos" /> : v === false || v === undefined ? <span aria-label={tx({ pl: 'nie', en: 'no' })}>—</span> : tx(v)}
+                      </td>
+                    );
+                  })}
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      </section>
       <section className="site-card">
         <h2>{t('Rozliczenia dodatkowe')}</h2>
         <table className="table">
@@ -393,7 +393,18 @@ export function SitePricingPage() {
           </tbody>
         </table>
       </section>
-      <Link className="btn" to="/strona/kontakt">
+      <section className="site-card">
+        <h2>{tx({ pl: 'Pytania o cennik', en: 'Pricing questions' })}</h2>
+        <div className="mk-faq">
+          {FAQ.filter((x) => /koszt|cost|pacjent musi|patient need|wdrożenie|setup/i.test(x.q.pl + x.q.en)).map((x) => (
+            <details key={x.q.pl}>
+              <summary>{tx(x.q)}</summary>
+              <p>{tx(x.a)}</p>
+            </details>
+          ))}
+        </div>
+      </section>
+      <Link className="btn" to="/strona/kontakt?temat=cennik">
         {t('Zapytaj o ofertę')}
       </Link>
     </div>
@@ -591,7 +602,8 @@ export function SiteContactPage() {
   const { t, locale } = useI18n();
   const site = useSite();
   const tx = useTx();
-  const [f, setF] = useState({ name: '', email: '', phone: '', organization: '', role: '', topic: 'pilot', message: '', newsletter: false, website: '' });
+  const [sp] = useSearchParams();
+  const [f, setF] = useState({ name: '', email: '', phone: '', organization: '', role: '', topic: sp.get('temat') || 'pilot', message: '', newsletter: false, website: '' });
   const send = useMutation({
     mutationFn: () => post('/api/public/site/contact', { ...f, phone: f.phone || undefined, organization: f.organization || undefined, role: f.role || undefined, newsletterConsentVersion: site.data?.consents.newsletter.version, locale }),
   });
