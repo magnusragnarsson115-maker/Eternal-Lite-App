@@ -3,6 +3,7 @@ import { ClipboardCopy, Download } from 'lucide-react';
 import { useState } from 'react';
 import { ApiError, get, put } from '../api';
 import { errorMessage } from '../errors';
+import { APP_ICON } from '../lib/appIcons';
 import { useI18n } from '../i18n';
 import { Badge, Button, Card, Empty, Notice, QueryError, SelectField, Skeleton, useToast } from '../ui';
 
@@ -78,7 +79,7 @@ export function AppsEntriesTab() {
         {d.apps.map((a) => (
           <Card key={a.id}>
             <div className="row" style={{ gap: 10 }}>
-              <img src={`/apps/${a.id}-192.png`} alt="" width={44} height={44} style={{ borderRadius: 10 }} />
+              <img src={APP_ICON[a.id as keyof typeof APP_ICON]} alt="" width={44} height={44} style={{ borderRadius: 10 }} />
               <strong>{a.name}</strong>
             </div>
             <p className="small">{t(a.description)}</p>

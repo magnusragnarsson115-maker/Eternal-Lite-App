@@ -1,4 +1,7 @@
-/** Generuje ikony PNG aplikacji (PWA): ogólna z web/public/icon.svg i trzy wejścia z web/public/apps/*.svg. Użycie: npx tsx scripts/icons.ts */
+/**
+ * Generuje ikony PNG aplikacji (PWA): ogólna z web/public/icon.svg i trzy wejścia z web/src/assets/apps/*.svg (źródło,
+ * importowane też w interfejsie) — kopia SVG trafia do web/public/apps/ dla manifestów i favicon. Użycie: npx tsx scripts/icons.ts
+ */
 import { chromium } from '@playwright/test';
 import fs from 'node:fs';
 
@@ -13,6 +16,9 @@ const render = async (svgPath: string, out: (size: number) => string) => {
   }
 };
 await render('web/public/icon.svg', (s) => `web/public/icon-${s}.png`);
-for (const app of ['pacjent', 'placowka', 'lekarz']) await render(`web/public/apps/${app}.svg`, (s) => `web/public/apps/${app}-${s}.png`);
+for (const app of ['pacjent', 'placowka', 'lekarz']) {
+  fs.copyFileSync(`web/src/assets/apps/${app}.svg`, `web/public/apps/${app}.svg`);
+  await render(`web/src/assets/apps/${app}.svg`, (s) => `web/public/apps/${app}-${s}.png`);
+}
 await browser.close();
 console.log('ok');

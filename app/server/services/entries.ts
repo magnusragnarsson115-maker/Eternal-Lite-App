@@ -1,4 +1,5 @@
 import QRCode from 'qrcode';
+import { PHYSICIAN_PROFESSIONS } from '../content/clinicProfiles.js';
 import { config } from '../config.js';
 import { runInScope } from '../tenancy.js';
 import { getClinicSettings, listPractitioners } from './directory.js';
@@ -110,7 +111,7 @@ export async function doctorEntry(key: string): Promise<DoctorEntry | undefined>
   const k = key.trim().toLowerCase();
   for (const org of await listOrganizations()) {
     const list = await runInScope({ orgId: org.id }, () => listPractitioners());
-    const p = list.find((x) => x.id.toLowerCase() === k) ?? list.find((x) => doctorSlug(x.name) === k);
+    const p = [...list.filter((x) => x.id.toLowerCase() === k), ...list.filter((x) => doctorSlug(x.name) === k)].find((x) => isDoctorEntry(x.profession));
     if (p) return { key: doctorSlug(p.name) || p.id, practitionerId: p.id, name: withTitle(p.prefix, p.name), specialty: p.specialty, orgId: org.id, orgName: getClinicSettings(org.id).name || org.name, orgKey: slugify(org.name) };
   }
   return undefined;
@@ -190,6 +191,14 @@ export function appForUrl(url: string): { app: AppId; o?: string; l?: string } {
 }
 
 /** „lek. Anna Nowicka” — tytuł tylko raz, także gdy jest już zapisany w nazwisku z katalogu. */
+/**
+ * Eternal Lekarz: lekarz i lekarz dentysta albo osoba bez wpisanego zawodu w katalogu (starsze katalogi).
+ * Pielęgniarka, położna, fizjoterapeuta i inni pracują w Eternal Placówka.
+ */
+export function isDoctorEntry(profession?: string): boolean {
+  return !profession || (PHYSICIAN_PROFESSIONS as string[]).includes(profession);
+}
+
 export function withTitle(prefix: string | undefined, name: string): string {
   const p = prefix?.trim();
   return (p && !name.trim().toLowerCase().startsWith(p.toLowerCase()) ? `${p} ${name}` : name).trim();
@@ -215,7 +224,7 @@ export async function entriesForOrg(orgId: string) {
   const clinicKey = org ? slugify(org.name) || org.id : orgId;
   const clinicUrl = `${base}/placowka/${clinicKey}`;
   const patientUrl = `${base}/?app=pacjent`;
-  const doctors = await runInScope({ orgId }, () => listPractitioners());
+  const doctors = (await runInScope({ orgId }, () => listPractitioners())).filter((d) => isDoctorEntry(d.profession));
   return {
     apps: APP_IDS.map((id) => ({ ...APPS[id], store: storeFor(APPS[id].mobileVariant) })),
     patient: { url: patientUrl, qr: await qr(patientUrl) },

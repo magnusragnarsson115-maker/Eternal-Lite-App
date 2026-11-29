@@ -255,7 +255,7 @@ Opis podobieństw do konkurencji i partnerów: [`KONKURENCJA_I_PARTNERZY.md`](KO
 
 ### Runda 8 — strona projektu i trzy osobne aplikacje (Pacjent, Placówka, Lekarz)
 
-Instrukcja uruchomienia: [`URUCHOMIENIE.md`](URUCHOMIENIE.md). Migracja 20 (`site_lead`, `newsletter_subscriber`).
+Instrukcja uruchomienia: [`URUCHOMIENIE.md`](URUCHOMIENIE.md). Migracja 20 (`site_lead`, `newsletter_subscriber`). Zrzuty ekranu (dane fikcyjne): [`screenshots/strona/`](screenshots/strona/) — strona startowa, aplikacje, ekonomia, cennik, kontakt, wejście placówki i lekarza, logowanie Eternal Lekarz, Administracja → Aplikacje i wejścia.
 
 | Pozycje | Gdzie w kodzie | Testy |
 |---|---|---|

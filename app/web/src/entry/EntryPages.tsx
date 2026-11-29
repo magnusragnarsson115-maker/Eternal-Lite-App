@@ -5,6 +5,7 @@ import { Link, Navigate, useParams } from 'react-router-dom';
 import { get } from '../api';
 import { useI18n } from '../i18n';
 import { APP_META, applyAppHead, setStaffApp, type AppId } from '../lib/appMode';
+import { APP_ICON } from '../lib/appIcons';
 import { useInstall } from '../lib/install';
 import { hasRole, useSession } from '../session';
 import { Button, Notice, QueryError, Skeleton } from '../ui';
@@ -71,7 +72,7 @@ export function ClinicEntryPage() {
   return (
     <div className="entry placowka">
       <div className="entry-card">
-        <img src="/apps/placowka-192.png" alt="" width={72} height={72} />
+        <img src={APP_ICON.placowka} alt="" width={72} height={72} />
         {q.isLoading ? (
           <Skeleton count={2} />
         ) : q.error ? (
@@ -119,7 +120,7 @@ export function DoctorEntryPage() {
   return (
     <div className="entry lekarz">
       <div className="entry-card">
-        <img src="/apps/lekarz-192.png" alt="" width={72} height={72} />
+        <img src={APP_ICON.lekarz} alt="" width={72} height={72} />
         {q.isLoading ? (
           <Skeleton count={2} />
         ) : q.error ? (

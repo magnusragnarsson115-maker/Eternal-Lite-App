@@ -5,8 +5,9 @@ import { Link, NavLink, Outlet, useLocation, useParams, useSearchParams } from '
 import { get, post } from '../api';
 import { errorMessage } from '../errors';
 import { useI18n } from '../i18n';
+import { APP_ICON } from '../lib/appIcons';
 import { useInstall } from '../lib/install';
-import { Badge, Button, Checkbox, Notice, QueryError, SelectField, Skeleton, TextArea, TextField } from '../ui';
+import { Badge, BrandMark, Button, Checkbox, Notice, QueryError, SelectField, Skeleton, TextArea, TextField } from '../ui';
 import './site.css';
 
 /**
@@ -120,7 +121,7 @@ export function SiteLayout() {
       {site.data?.company.draft && !site.data.demoMode && <div className="site-banner warn">{t('Wersja robocza strony: uzupełnij dane firmy (SITE_* w .env) i zweryfikuj dokumenty z prawnikiem przed publikacją.')}</div>}
       <header className="site-head">
         <Link to="/strona" className="site-brand">
-          <img src="/icon.svg" alt="" width={32} height={32} />
+          <BrandMark size={32} />
           <span>Eternal</span>
         </Link>
         <nav className="site-nav" aria-label={t('Menu strony')}>
@@ -266,7 +267,7 @@ function AppCards() {
     <section className="site-grid-3" aria-label={t('Aplikacje')}>
       {APPS.map((a) => (
         <div key={a.id} className={`site-card site-app ${a.id}`}>
-          <img src={`/apps/${a.id}-192.png`} alt="" width={64} height={64} />
+          <img src={APP_ICON[a.id as keyof typeof APP_ICON]} alt="" width={64} height={64} />
           <h3>{a.name}</h3>
           <p>{desc[a.id]}</p>
           <a className="btn sm" href={a.href}>
@@ -298,7 +299,7 @@ export function SiteAppsPage() {
       <div className="site-grid-3" id="zaloguj">
         {rows.map((r) => (
           <div key={r.id} className={`site-card site-app ${r.id}`}>
-            <img src={`/apps/${r.id}-192.png`} alt="" width={64} height={64} />
+            <img src={APP_ICON[r.id as keyof typeof APP_ICON]} alt="" width={64} height={64} />
             <h3>{r.name}</h3>
             <p className="small muted">{r.who}</p>
             <p className="small">{r.entry}</p>
