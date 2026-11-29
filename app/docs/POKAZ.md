@@ -16,6 +16,12 @@ lekarze, rejestracja, administrator). Odpowiedzi API są nagrane z instancji pok
 zwykła strona — **tylko do odczytu**: zapis kończy się komunikatem „zmiany nie są zapisywane”, pliki PDF i CSV
 otwierają się w oknie na stronie, wideo nie działa. Przykładową rozmowę Scribe odtwarza synteza mowy przeglądarki (przycisk „Odtwórz rozmowę” albo kliknięcie zdania). Czas w podglądzie płynie od chwili nagrania.
 
+**Cztery osobne podglądy** z tego samego pakietu: Strona projektu, Eternal Pacjent, Eternal Placówka i Eternal Lekarz.
+Plik `index.html` każdego z nich ustawia `window.ETERNAL_PREVIEW = { app: 'strona' | 'pacjent' | 'placowka' | 'lekarz', links }`
+przed skryptem (`web/src/preview/single.ts`): podgląd startuje od ekranu i konta tej aplikacji, przewodnik pokazuje tylko
+jej kroki i moduły, `preview-data.json` zawiera tylko jej konta, a linki „Otwórz” do innej aplikacji otwierają jej osobny
+podgląd (`links`). Bez tego ustawienia podgląd pokazuje wszystkie aplikacje naraz.
+
 **Przewodnik** (przycisk w prawym dolnym rogu, otwiera się sam przy pierwszym wejściu) opisuje aplikację i prowadzi
 po najważniejszych ekranach: kolejka lekarza, Medical Snapshot z pochodzeniem wyników, oś czasu i „Co się zmieniło”,
 Scribe z transkrypcją i notatką w 11 sekcjach, „Moje zdrowie” z avatarem 3D, wywiad czatowy, Eternal ID, integracje

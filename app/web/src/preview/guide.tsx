@@ -4,6 +4,7 @@ import { useEffect, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { moduleCount, moduleGroups, type ModuleOpen } from './modules';
 import { setPreviewPersona, type PreviewData } from './shim';
+import { APP_DEFS, PREVIEW_APP, applyStaffMode, belongs } from './single';
 import './guide.css';
 
 /**
@@ -73,13 +74,80 @@ function ids(data: PreviewData) {
     clinicEntry = b?.clinic?.key;
     doctorEntry = b?.doctors?.[0]?.url?.split('/lekarz/')[1];
   }
+  // podgląd jednej aplikacji bez konta administratora: klucze z nagranych wejść publicznych
+  for (const k of Object.keys(data.anon)) {
+    const c = /^GET \/api\/public\/entry\/clinic\/([^/?]+)$/.exec(k);
+    if (c && !clinicEntry) clinicEntry = c[1];
+    const d = /^GET \/api\/public\/entry\/doctor\/([^/?]+)$/.exec(k);
+    if (d && !doctorEntry && data.anon[k].s === 200) doctorEntry = d[1];
+  }
   return { annaId, scribeVisit, interview, karolinaId, clinicEntry, doctorEntry };
 }
 
 function sections(data: PreviewData): Section[] {
-  const { annaId, scribeVisit, interview, karolinaId } = ids(data);
+  const { annaId, scribeVisit, interview, karolinaId, clinicEntry, doctorEntry } = ids(data);
   const card = annaId ? `/panel/pacjenci/${annaId}` : '/panel/pacjenci';
   return [
+    {
+      title: { pl: 'Strona projektu', en: 'Project website' },
+      who: { pl: 'Bez logowania — dla placówek, inwestorów i partnerów', en: 'No sign-in — for clinics, investors and partners' },
+      steps: [
+        {
+          persona: 'anon',
+          route: '/strona',
+          title: { pl: 'Start i trzy aplikacje', en: 'Home and the three apps' },
+          what: { pl: 'Czym jest Eternal, trzy aplikacje (Pacjent, Placówka, Lekarz), bezpieczeństwo i granica wyrobu medycznego.', en: 'What Eternal is, the three apps (Patient, Clinic, Doctor), security and the medical device boundary.' },
+        },
+        {
+          persona: 'anon',
+          route: '/strona/aplikacje',
+          title: { pl: 'Aplikacje i instalacja', en: 'Apps and installation' },
+          what: { pl: 'Dla kogo jest każda aplikacja, adres placówki i lekarza, instalacja na telefonie i komputerze.', en: 'Who each app is for, the clinic and doctor addresses, installation on a phone and a computer.' },
+        },
+        {
+          persona: 'anon',
+          route: '/strona/cennik',
+          title: { pl: 'Cennik', en: 'Pricing' },
+          what: { pl: 'Pakiety od pacjenta (bezpłatnie) do sieci placówek — propozycja do walidacji, ceny netto.', en: 'Plans from patient (free) to clinic networks — a proposal to validate, net prices.' },
+        },
+        {
+          persona: 'anon',
+          route: '/strona/ekonomia',
+          title: { pl: 'Ekonomia projektu i kalkulator', en: 'Project economics and calculator' },
+          what: { pl: 'Koszty zewnętrzne na etapach DEMO → FINAL, kalkulator przychodu i kosztu, od ilu placówek abonament pokrywa koszty.', en: 'External costs per stage DEMO → FINAL, revenue and cost calculator, how many clinics cover the costs.' },
+        },
+        {
+          persona: 'anon',
+          route: '/strona/kontakt',
+          title: { pl: 'Kontakt i newsletter', en: 'Contact and newsletter' },
+          what: { pl: 'Formularz z klauzulą informacyjną; zapis na newsletter potwierdzany linkiem z e-maila.', en: 'A form with a privacy notice; newsletter sign-up confirmed with a link from the e-mail.' },
+        },
+        {
+          persona: 'anon',
+          route: '/strona/zgody',
+          title: { pl: 'Regulamin, prywatność, cookies, zgody', en: 'Terms, privacy, cookies, consents' },
+          what: { pl: 'Wzory dokumentów do przeglądu prawnika i zestawienie zgód z wersjami.', en: 'Document templates for a lawyer’s review and an overview of consents with versions.' },
+        },
+      ],
+    },
+    {
+      title: { pl: 'Wejście danej placówki i danego lekarza', en: 'Entry for a given clinic and doctor' },
+      who: { pl: 'Adres i kod QR z Administracja → Aplikacje i wejścia', en: 'Address and QR code from Administration → Apps and entries' },
+      steps: [
+        {
+          persona: 'anon',
+          route: clinicEntry ? `/placowka/${clinicEntry}` : '/panel/logowanie?app=placowka',
+          title: { pl: 'Wejście placówki', en: 'Clinic entry' },
+          what: { pl: 'Aplikacja Eternal Placówka z nazwą tej placówki — do zainstalowania na komputerach rejestracji.', en: 'The Eternal Clinic app with this clinic’s name — to install on reception computers.' },
+        },
+        {
+          persona: 'anon',
+          route: doctorEntry ? `/lekarz/${doctorEntry}` : '/panel/logowanie?app=lekarz',
+          title: { pl: 'Wejście lekarza', en: 'Doctor entry' },
+          what: { pl: 'Aplikacja Eternal Lekarz z nazwiskiem lekarza — do zainstalowania na jego telefonie.', en: 'The Eternal Doctor app with the doctor’s name — to install on their phone.' },
+        },
+      ],
+    },
     {
       title: { pl: 'Profile placówek — POZ i medycyna estetyczna', en: 'Clinic profiles — primary care and aesthetic medicine' },
       who: { pl: 'Centrum Medyczne Eternal (POZ) i klinika Aurora (estetyka) — obie fikcyjne', en: 'Eternal Medical Centre (primary care) and Aurora clinic (aesthetics) — both fictional' },
@@ -284,6 +352,7 @@ function sections(data: PreviewData): Section[] {
 const UI: Record<string, Text> = {
   open: { pl: 'Przewodnik', en: 'Guide' },
   heading: { pl: 'Eternal — co sprawdzić w podglądzie', en: 'Eternal — what to check in the preview' },
+  headingSingle: { pl: 'co sprawdzić w podglądzie', en: 'what to check in the preview' },
   intro: {
     pl: 'Eternal to aplikacja dla placówki medycznej i jej pacjentów: panel lekarza (kolejka, karta pacjenta, notatki z wizyt) i aplikacja pacjenta (wyniki, wizyty, wywiady, Eternal ID). Dane są fikcyjne i nagrane z instancji pokazowej — możesz klikać wszędzie, ale zmiany nie są zapisywane.',
     en: 'Eternal is an app for a medical clinic and its patients: the doctor panel (queue, patient chart, visit notes) and the patient app (results, visits, interviews, Eternal ID). The data is fictional and recorded from the demo instance — click anywhere, but changes are not saved.',
@@ -336,8 +405,14 @@ export function PreviewGuide({ data }: { data: PreviewData }) {
   const head = useRef<HTMLHeadingElement>(null);
   const nav = useNavigate();
   const qc = useQueryClient();
-  const list = sections(data);
-  const groups = moduleGroups(ids(data));
+  // podgląd jednej aplikacji: tylko kroki i przyciski jej kont i ekranów
+  const list = sections(data)
+    .map((sec) => ({ ...sec, steps: sec.steps.filter((st) => belongs(st.persona, st.route)) }))
+    .filter((sec) => sec.steps.length > 0);
+  const groups = moduleGroups(ids(data))
+    .map((g) => ({ ...g, items: g.items.map((m) => ({ ...m, open: m.open.filter((o) => belongs(o.persona, o.route)) })).filter((m) => m.open.length > 0) }))
+    .filter((g) => g.items.length > 0);
+  const single = PREVIEW_APP ? APP_DEFS[PREVIEW_APP] : undefined;
 
   useEffect(() => {
     setLang(currentLang());
@@ -364,8 +439,9 @@ export function PreviewGuide({ data }: { data: PreviewData }) {
     setPreviewPersona(step.persona);
     try {
       sessionStorage.removeItem('eternal.profile');
-      // tryb Eternal Lekarz / Placówka zostaje tylko dla przycisków, które go wybierają
-      if (!/[?&]app=|^\/(placowka|lekarz)\//.test(step.route)) {
+      // tryb Eternal Lekarz / Placówka zostaje tylko dla przycisków, które go wybierają (w podglądzie jednej aplikacji — zawsze jej tryb)
+      if (PREVIEW_APP) applyStaffMode();
+      else if (!/[?&]app=|^\/(placowka|lekarz)\//.test(step.route)) {
         sessionStorage.removeItem('eternal.app');
         sessionStorage.removeItem('eternal.entry');
       }
@@ -392,7 +468,7 @@ export function PreviewGuide({ data }: { data: PreviewData }) {
         <aside id="preview-guide" className="pg-panel" role="dialog" aria-modal="false" aria-labelledby="pg-head">
           <div className="pg-top">
             <h2 id="pg-head" ref={head} tabIndex={-1}>
-              {tx(UI.heading)}
+              {single ? `${tx(single.name)} — ${tx(UI.headingSingle)}` : tx(UI.heading)}
             </h2>
             <button type="button" className="pg-x" onClick={close} aria-label={tx(UI.close)}>
               <X size={20} aria-hidden />
@@ -417,7 +493,7 @@ export function PreviewGuide({ data }: { data: PreviewData }) {
           <div className="pg-scroll" id="pg-view" role="tabpanel" aria-labelledby={`pg-tab-${view}`}>
             {view === 'guide' ? (
               <>
-                <p>{tx(UI.intro)}</p>
+                <p>{single ? tx(single.intro) : tx(UI.intro)}</p>
                 <p className="pg-note">{tx(UI.boundary)}</p>
                 <p className="pg-muted">{tx(UI.how)}</p>
                 {list.map((sec) => (
